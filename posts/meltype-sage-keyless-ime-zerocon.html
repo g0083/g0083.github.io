@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【考察】話題の「Meltype」と「Sage-Interaction」に学ぶ、操作を自動化しても邪魔にならないローカルIMEの条件 | O-ya tech</title>
+    <meta name="description" content="はてなブックマークITで話題の日英自動切替IME「Meltype」と、Hugging Face Daily Papersの「Sage-Interaction」(arXiv:2612.02084)を手がかりに、ZeroConvert-IME v0.9.0の1打鍵5〜7ms応答・3段階自動確定・自動取り消しから「裏切らない入力支援」の条件を整理します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/meltype-sage-keyless-ime-zerocon.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="【考察】話題の「Meltype」と「Sage-Interaction」に学ぶ、操作を自動化しても邪魔にならないローカルIMEの条件">
+    <meta property="og:description" content="キー操作を減らすほど、外れたときの違和感と戻しやすさが問われる。話題の日英自動判定IME「Meltype」と全二重対話モデル「Sage-Interaction」をZeroConvert-IME v0.9.0の公開実測と対比して考察します。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/meltype-sage-keyless-ime-zerocon.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container article-container">
+        <a href="../index.html?tab=blog" class="nav-back">← 記事一覧に戻る</a>
+
+        <article>
+            <div class="article-header">
+                <span class="article-category">Edge AI / Input UX</span>
+                <h1 class="article-title">【考察】話題の「Meltype」と「Sage-Interaction」に学ぶ、操作を自動化しても邪魔にならないローカルIMEの条件</h1>
+                <div class="article-meta">
+                    <span>投稿日: 2026年12月2日</span>
+                    <span>筆者: O-ya tech (g0083)</span>
+                    <span>関連: ZeroConvert-IME v0.9.0 / Meltype / Sage-Interaction (arXiv:2612.02084)</span>
+                </div>
+            </div>
+
+            <!-- Related Project Banner -->
+            <div class="related-project-banner" style="background: rgba(80, 200, 120, 0.08); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 14px 18px; margin-bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <span style="font-size: 0.75rem; color: #50C878; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Related Project / 関連プロジェクト</span>
+                    <strong style="font-size: 1.15rem; color: #fff;">ZeroConvert-IME v0.9.0</strong>
+                    <div style="font-size: 0.88rem; color: #b0b0b0; margin-top: 2px;">1打鍵5〜7ms台・3段階自動確定・自動取り消しを備えたローカルAI日本語IME</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <a href="../index.html?project=zeroconvert" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">トップで見る ↗</a>
+                    <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">GitHub</a>
+                </div>
+            </div>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>キーボードから無駄なキー操作を減らすIMEの挑戦がいま改めて注目を集めています。はてなブックマークのITカテゴリでは、日本語と英語のモード切り替えを不要にするオープンソースIME「<strong>Meltype</strong>」が話題になり、「切り替えのストレスが消える」という歓迎の声と同時に、「自動判定をリアルタイム入力に任せるのは少し不安」「明示的に切り替えたい」という慎重な反応も並びました。</p>
+
+                    <p>同じタイミングで、Hugging Face Daily Papersには人間の割り込みや相槌をさばきながら重い処理を裏へ逃がす全二重対話モデル『<strong>Sage-Interaction</strong>』（<code>arXiv:2612.02084</code>）が登場しました。対象は音声・映像と日本語入力で異なりますが、どちらも「リアルタイムの入力にAIや自動判定が入り込むとき、どうすれば人間の邪魔にならないか」という同じ問題を解いています。</p>
+
+                    <p>変換キーやEnterの操作をゼロに近づけるローカルAI日本語IME「<strong>ZeroConvert-IME v0.9.0</strong>」の開発でも、まさにこの「自動化への不安」と向き合ってきました。本稿では公開済みの実測結果とユーザー向け挙動のみをもとに、自動化するIMEが備えるべき条件を整理します（学習・推論の詳細は（内部）に留めます）。</p>
+
+                    <h2>1. Meltypeへの反応が映した「キーレス入力」の二面性</h2>
+
+                    <p>Meltypeは、たとえば <code>kyouhagoogledekensaku</code> と打つだけで「今日はgoogleで検索」とローカル環境内で自動判別し、「半角/全角」キーの往復をなくす設計で支持を広げています。VS Codeやターミナルでは英数を基本にしつつコメント欄などでは日本語を拾う工夫や、入力データを外部サーバーへ送らないローカル完結の仕様も評価されています。</p>
+
+                    <p>一方で、コメント欄で目立つのが「自分の意図と違う判定をされたときが怖い」「明示キーで切り替えるほうが安心」という心理的なハードルです。これは「変換キーをなくす」ことを目指すZeroConvert-IMEにもそのまま当てはまります。</p>
+
+                    <ul>
+                        <li><strong>成功時：</strong> 思考を止めずに文章がそのまま出るため、体感速度が劇的に上がる。</li>
+                        <li><strong>失敗時：</strong> 勝手な確定や誤補正が起きると、バックスペースで戻す手間が「元から変換キーを押す手間」を上回る。</li>
+                    </ul>
+
+                    <p>つまりキーを減らすIMEの評価は、平均的な賢さだけでなく「外れたときにどれだけ小さく、確実に元へ戻せるか」で決まります。</p>
+
+                    <h2>2. Sage-Interactionが示した「割り込み耐性」と役割分離</h2>
+
+                    <p>リアルタイムAIが人間と協調するときの設計として参考になるのが、Shanghai AI Laboratory（InternLMチーム）による『<strong>Sage-Interaction</strong>』（<code>arXiv:2612.02084</code>、MiniCPM-o 4.5ベースの9Bモデル）です。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">Sage-Interaction（arXiv:2612.02084）の設計と公開ベンチマーク</div>
+                        <p style="margin: 0;">対話の前面（フロントエンド）を低遅延の全二重ストリーミング処理に特化させ、発話中の割り込み（interruption）や短い相槌を自然にさばきつつ、調査や計算などの重いタスクだけをバックエンドへ非同期委譲します。全二重音声評価のFD-Bench V1.5では総合スコア <strong>80.73</strong>・ターンテイキング遅延 <strong>1.29秒</strong>、タスク委譲データセットでもTime-to-Speech遅延 <strong>1.02秒</strong> を記録しています。</p>
+                    </div>
+
+                    <p>ここで重要なのは、フロントエンドが「ユーザーの割り込みを最優先で受け入れる」点です。人間が途中で言い直したり遮ったりした瞬間に、システム側が前の判断に固執していては会話が成立しません。</p>
+
+                    <p>IMEにおけるタイピングは、1秒間に何度も起きる極小の「割り込み」の連続です。次の1文字を打った瞬間に前の推測が古くなり、ユーザーが修正キーを押した瞬間に即座に主導権を返さなければなりません。</p>
+
+                    <h2>3. ZeroConvert-IME v0.9.0の公開実測に見る3つの条件</h2>
+
+                    <p>こうした要求に対して、ZeroConvert-IME v0.9.0では次の3つの条件を実測値と挙動の両面で揃えました。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>自動化の不安</th>
+                                <th>ZeroConvert-IME v0.9.0の回答（公開実測・挙動）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>AI判定が重くて打鍵に引っかかる</td>
+                                <td>Windows CPUライブ変換平均 <strong>5.31〜6.60 ms/打鍵</strong>（840問 24.55秒→7.69秒、Vulkan 6.58秒）<br>Android（Snapdragon 8 Elite） <strong>71.95 ms→32.92 ms</strong></td>
+                            </tr>
+                            <tr>
+                                <td>自動確定で誤字のまま確定される</td>
+                                <td>3段階設定（オフ / 通常 / 早め）を用意。228件の長文評価でNano v4.2「早め」は発動文割合 <strong>55.3%→83.3%</strong>・読み確定割合 <strong>35.9%→54.4%</strong> でも誤確定 <strong>0件（0.0%）</strong>。直後のBackspaceで未確定へ戻せる</td>
+                            </tr>
+                            <tr>
+                                <td>タイポ補正が途中入力を壊す</td>
+                                <td>Windows CPU編集中シーケンス平均 <strong>35.04 ms→14.47 ms</strong>（220ms超過スパイク 1回→0回）。後続文脈に合わせて再調整・自動取り消しし、<code>Esc</code> キーで生入力を復元</td>
+                            </tr>
+                            <tr>
+                                <td>クラウド送信によるプライバシー懸念</td>
+                                <td>18.7 MiBの <code>ZeroCon Nano v4.2 IQ4_emb8</code>（840問 <strong>98.7%</strong>、追加辞書100問 <strong>99.0%</strong>）が完全ローカル動作</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>条件①：60Hzの1フレームより速く終える</h3>
+                    <p>Windows CPU環境のライブ変換は平均 <strong>5.31〜6.60 ms/打鍵</strong>、編集中タイポ補正は平均 <strong>14.47 ms</strong>（約59%短縮）です。ディスプレイの1フレーム（16.6 ms）の内側に収まるため、候補や補正が「あとから遅れて割り込んでくる」不快感が消えます。</p>
+
+                    <h3>条件②：途中判定を「可逆」にしておく</h3>
+                    <p>タイポ補正は入力途中の短い読みで一度直したあとも、続きの打鍵で元の入力のほうが自然だと分かれば自動で取り消します。自動確定も228件の長文評価で誤確定0件を保ちつつ、万一言い回しを変えたいときは直後の <code>Backspace</code> で未確定状態へ戻せますし、補正結果が意図と違えば <code>Esc</code> で生の入力に戻せます。</p>
+
+                    <h3>条件③：自動化の強さをユーザーが選べる</h3>
+                    <p>「オフ / 通常 / 早め」の3段階をWindows・Androidの両方に置いた理由はシンプルです。Meltypeの議論にもあったとおり、明示的なキー操作を好む人と、キー数を極限まで減らしたい人は共存します。自動判定を押し付けるのではなく、必要に応じて「オフ」で従来の手動確定へ戻せる逃げ道があって初めて、自動化のモードを安心して試せます。</p>
+
+                    <h2>まとめ</h2>
+                    <ul>
+                        <li>Meltypeが話題を集める背景には「モード切替を減らしたい欲求」と「自動判定に任せる不安」の両方があり、キーを減らすIMEは外れたときのコスト設計が本質になる。</li>
+                        <li>Hugging Face Daily PapersのSage-Interaction（<code>arXiv:2612.02084</code>）が全二重の前面と非同期処理の背面を分けて割り込みをさばいたように、IMEでも人間の打鍵割り込みを最優先にする構造が欠かせない。</li>
+                        <li>ZeroConvert-IME v0.9.0は、1打鍵5.31〜6.60 msのローカル推論、誤確定0件の3段階自動確定、自動取り消し・Esc/Backspace復元を組み合わせることで、邪魔にならない自動化を目指している。</li>
+                    </ul>
+                </section>
+
+                <section class="text-en">
+                    <p>Input tools that remove manual key presses always face the same tension: users love skipping tedious mode switches or conversion keys, yet worry about automatic decisions misfiring mid-typing. That exact debate surfaced around <strong>Meltype</strong>—the open-source local IME eliminating Japanese/English mode switching—while on Hugging Face Daily Papers, <strong>Sage-Interaction</strong> (<code>arXiv:2612.02084</code>) demonstrated how a 9B omni-interaction model stays responsive to live user interruptions (80.73 FD-Bench V1.5 score, 1.29 s turn-taking latency) by keeping a fast full-duplex front end separate from asynchronous backend tasks.</p>
+                    <p>ZeroConvert-IME v0.9.0 addresses the same UX boundary for conversion-key elimination using public measured safeguards: <strong>5.31–6.60 ms</strong> per keystroke on Windows CPU (and <strong>32.92 ms</strong> on Snapdragon 8 Elite Android) with an 18.7 MiB on-device model (98.7% on 840 cases), <strong>14.47 ms</strong> live-edit typo correction with context-aware auto-revert and <code>Esc</code> raw restore, and 3-level auto-commit (Off / Standard / Fast) hitting <strong>0 miscommits</strong> on 228 long-form cases with instant <code>Backspace</code> undo. Performance results and public behavior only; internal recipes remain private.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.9.0 を試してみる</h3>
+                    <p>Windowsインストーラー・Android APKをGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/latest" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            最新版をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
