@@ -58,7 +58,7 @@
             <button class="tab-btn" data-tab="blog">
                 <span class="text-jp">📝 記事・ブログ</span>
                 <span class="text-en">📝 Articles & Blog</span>
-                <span class="tab-badge">27</span>
+                <span class="tab-badge">28</span>
             </button>
         </div>
 
@@ -285,7 +285,12 @@
                                 <span class="text-jp">📝 関連記事</span>
                                 <span class="text-en">📝 Related Article</span>
                             </div>
-                            <a href="posts/choices-battle-blocks-jax-ai.html" class="related-link">
+                            <a href="posts/3agamefactory-gamebench-harness-choices-battle-blocks.html" class="related-link">
+                                <span class="text-jp">【考察】「3AGameFactory-GameBench」とハーネス設計論に照らす、JAX×CEMで落ち物パズルAIを作った理由</span>
+                                <span class="text-en">【Architecture】3AGameFactory-GameBench &amp; Harness Engineering: Why Choices Battle Blocks Uses JAX + CEM</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/choices-battle-blocks-jax-ai.html" class="related-link" style="margin-top: 0.6rem;">
                                 <span class="text-jp">【開発記】JAX×CEMで落ち物パズルAIを訓練しWebで動かすまで</span>
                                 <span class="text-en">【DevLog】Training Puzzle AI with JAX/CEM and Serving on Web</span>
                                 <span class="arrow">→</span>
@@ -461,6 +466,32 @@
         <!-- TAB 2: Blog & Articles Panel -->
         <div id="tab-blog" class="tab-panel">
             <div class="projects-grid">
+                <!-- Article: 3AGameFactory-GameBench, Harness Engineering & Choices Battle Blocks (2026/12/03) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="choices-battle-blocks.png" alt="3AGameFactory-GameBench, Harness Engineering and Choices Battle Blocks" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Game AI / Architecture</span>
+                            <button class="project-pill-btn" data-target-project="choices-battle-blocks" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: Choices Battle Blocks ↗</span>
+                                <span class="text-en">Project: Choices Battle Blocks ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">【考察】「3AGameFactory-GameBench」とハーネス設計論に照らす、JAX×CEMで落ち物パズルAIを作った理由</span>
+                            <span class="text-en">3AGameFactory-GameBench (arXiv:2612.01413) &amp; Harness Engineering: Why Choices Battle Blocks Uses JAX + CEM</span>
+                        </h3>
+                        <p class="text-jp">コード品質約95/100でもアセット一貫性50/100未満・統合後59/100前後へ落ちるゲームAI開発の壁を示した論文「3AGameFactory-GameBench」(arXiv:2612.01413)とハーネス設計論を手がかりに、Choices Battle BlocksがJAX並列シミュレータ（1秒100万手以上）×CEMを分離した設計を考察します。</p>
+                        <p class="text-en">Connecting Hugging Face Daily Papers' 3AGameFactory-GameBench (arXiv:2612.01413) and harness engineering discussions with Choices Battle Blocks' separation of deterministic JAX GPU simulation (1M+ moves/sec) and CEM optimization.</p>
+                        <a href="posts/3agamefactory-gamebench-harness-choices-battle-blocks.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
                 <!-- Article: Meltype, Sage-Interaction & Keyless IME UX (2026/12/02) -->
                 <article class="card">
                     <div class="card-image-wrapper">

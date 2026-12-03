@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【考察】「3AGameFactory-GameBench」とハーネス設計論に照らす、JAX×CEMで落ち物パズルAIを作った理由 | O-ya tech</title>
+    <meta name="description" content="Hugging Face Daily Papersの「3AGameFactory-GameBench」(arXiv:2612.01413)が示したゲーム開発における統合・プレイテストの壁と、Zenn/はてブで話題のハーネス設計論を手がかりに、Choices Battle BlocksでJAX並列シミュレータとCEMを分離した理由を考察します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/3agamefactory-gamebench-harness-choices-battle-blocks.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="【考察】「3AGameFactory-GameBench」とハーネス設計論に照らす、JAX×CEMで落ち物パズルAIを作った理由">
+    <meta property="og:description" content="LLMがコード単体で約95/100を出しても、統合とプレイテストの反復で崩れる。最新論文3AGameFactory-GameBench (arXiv:2612.01413)とハーネス設計論から、Choices Battle BlocksのJAX×CEM設計を見直します。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/3agamefactory-gamebench-harness-choices-battle-blocks.html">
+    <meta property="og:image" content="https://g0083.github.io/choices-battle-blocks.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/g0083/Choices-Battle-Blocks" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container article-container">
+        <a href="../index.html?tab=blog" class="nav-back">← 記事一覧に戻る</a>
+
+        <article>
+            <div class="article-header">
+                <span class="article-category">Game AI / Architecture</span>
+                <h1 class="article-title">【考察】「3AGameFactory-GameBench」とハーネス設計論に照らす、JAX×CEMで落ち物パズルAIを作った理由</h1>
+                <div class="article-meta">
+                    <span>投稿日: 2026年12月3日</span>
+                    <span>筆者: O-ya tech (g0083)</span>
+                    <span>関連: Choices Battle Blocks / 3AGameFactory-GameBench (arXiv:2612.01413)</span>
+                </div>
+            </div>
+
+            <!-- Related Project Banner -->
+            <div class="related-project-banner" style="background: rgba(80, 200, 120, 0.08); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 14px 18px; margin-bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <span style="font-size: 0.75rem; color: #50C878; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Related Project / 関連プロジェクト</span>
+                    <strong style="font-size: 1.15rem; color: #fff;">Choices Battle Blocks</strong>
+                    <div style="font-size: 0.88rem; color: #b0b0b0; margin-top: 2px;">JAX並列シミュレーション＋CEM強化AI（Lv11+）＆WebRTC P2P対戦パズル</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <a href="../index.html?project=choices-battle-blocks" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">トップで見る ↗</a>
+                    <a href="https://github.com/g0083/Choices-Battle-Blocks" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">GitHub</a>
+                </div>
+            </div>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>Hugging Face Daily Papersに並んだ『<strong>3AGameFactory-GameBench</strong>』（<code>arXiv:2612.01413</code>、北京大学）が、LLMによるゲーム開発の現在地をかなり生々しい数字で突きつけました。</p>
+
+                    <p>Unity・Godot・Three.js・Unreal Engine 5の4エンジンと12ジャンル、さらに1,741件のアセット生成タスクを対象に調べた結果、最先端のコーディングエージェントでもコード品質は約 <strong>95/100</strong> に届くのに、ゲームとしての統合やプレイテストの反復に入ると大きく失速することが分かっています。</p>
+
+                    <p>同じタイミングで、ZennやはてなブックマークのITカテゴリでも「変化するLLM、壊れるハーネス」「Claude たちの伝書鳩になっていたので、ハーネスを1から作り直してみた」「Skills over MCP で共通 AGENTS.md を約1/3にした」といった、<strong>モデルの外側にある検証・実行の足場（ハーネス）</strong>をめぐる議論が立て続けに注目を集めました。</p>
+
+                    <p>自作の対戦落ち物パズル「<strong><a href="https://choices-battle-blocks.pages.dev/" target="_blank">Choices Battle Blocks</a></strong>」でも、思考AIを育てる際に同じ分岐点に立っています。ゲームの状態遷移や勝利条件まで学習・推論側に丸ごと抱え込ませるか、決定論的な高速シミュレータを外に切り出すか。今にして思うと、JAX×CEMの構成を選んだ理由はまさにその境界線にありました。</p>
+
+                    <h2>1. 3AGameFactory-GameBenchが暴いた「統合と反復の溝」</h2>
+
+                    <p>3AGameFactory-GameBenchが優れているのは、プロンプト1発のデモではなく実務のゲーム制作を3つの段階へ切り分けて採点している点です。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">3AGameFactory-GameBench（arXiv:2612.01413）の3段階評価</div>
+                        <p style="margin: 0;">① <strong>Playable Prototyping</strong>（基本図形によるコアロジック構築）→ ② <strong>Standalone Asset Generation</strong>（3D・モーション・効果音・CG映像の単体生成）→ ③ <strong>Playtesting and Refinement</strong>（最大10ラウンドの実プレイ検証と統合修正）の3工程で、4エンジン×12ジャンルを検証しています。</p>
+                    </div>
+
+                    <p>そこで出たスコアの落差ははっきりしています。最先端のコーディングエージェント（Claude Code＋Opus構成など）で単体のコード品質は約 <strong>95/100</strong>、メカニクス完成度は約 <strong>70/100</strong> まで行く一方、アセットやリファレンスの一貫性は <strong>50/100未満</strong> に沈みます。</p>
+
+                    <p>効果音タスクでも音の技術的な出来は約 <strong>63/100</strong> あるのにプロンプトの意図との整合は <strong>17/100未満</strong> に落ち、最大10ラウンドのプレイテストと修正を回しても、基本的な3Dオブジェクト統合の約 <strong>76/100</strong> に対してテクスチャや環境マッピングを伴う統合は約 <strong>59/100</strong> で頭打ちになります。</p>
+
+                    <p>要するに、部品を1個ずつ書く能力と、ルール・状態遷移・フィードバックループを噛み合わせて「遊びとして破綻しない系」に仕立てる能力は別物だということです。</p>
+
+                    <h2>2. 「壊れるハーネス」と検証ループの速度</h2>
+
+                    <p>この構図はゲーム開発だけに限りません。国内のエンジニア界隈で語られている「ハーネス設計論」でも、焦点は「指示文を長くしてモデルに頑張らせる」から「失敗をすぐ検知して戻せる検証器と手順の分離」へ移っています。</p>
+
+                    <p>象徴的だったのが、AnthropicのFrontier Red Teamが公開したエージェント型コードレビューの検証結果です。Rust製のオープンソースシリコンRoot of Trust「Caliptra」のTOCTOUファームウェア更新バグ（<code>CVE-2026-11835</code>）をはじめとするゼロデイの論理バグが見つかった背景には、メモリ安全性をコンパイラで担保するだけでなく、不変条件を突き崩す探索ループを回すハーネスの存在がありました。</p>
+
+                    <p>逆にいえば、どんな領域でも「状態の正しさを確かめるループ」が遅くて曖昧なままだと、どれほど賢いモデルを載せても10ラウンド程度の修正では収束しません。</p>
+
+                    <h2>3. Choices Battle BlocksでJAXとCEMを切り出した設計</h2>
+
+                    <p>Choices Battle Blocksは、提示された4つの選択肢の中から「自分が落とすブロック」と「相手に押し付けるブロック」を互いに指定し合う20×10盤面の対戦パズルです。相手にS字・Z字のような厄介なブロックを押し付けたい一方、自分も何を選ばれても耐えられる受けの広さを維持しなければなりません。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>観点</th>
+                                <th>汎用LLMのゲーム開発反復（GameBench）</th>
+                                <th>Choices Battle Blocks（JAX × CEM × Web）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>状態遷移・ルール</td>
+                                <td>エンジン連携とコード修正を毎回解釈（整合50/100未満・統合59/100帯で減衰）</td>
+                                <td>20×10盤面・落下・回転・消去を <code>jax.jit</code> / <code>jax.vmap</code> の純粋関数で固定</td>
+                            </tr>
+                            <tr>
+                                <td>プレイテストの速度</td>
+                                <td>実時間レンダリング＋最大10ラウンドの逐次デバッグ</td>
+                                <td>単一GPU上で <strong>1秒間100万手以上</strong> の並列盤面シミュレーション</td>
+                            </tr>
+                            <tr>
+                                <td>AIの探索と評価</td>
+                                <td>プロンプト・文脈依存で方針が揺れやすい</td>
+                                <td>100個体の候補集団による総当たり戦・サバイバルテスト×CEMで重みを更新（Lv11+）</td>
+                            </tr>
+                            <tr>
+                                <td>ブラウザ実行層</td>
+                                <td>重量級エンジンやサーバー依存になりがち</td>
+                                <td>ONNX Runtime Web（JS Worker）＋ PeerJS（WebRTC P2P）＋ PWAオフライン対戦</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p>ここでの設計判断は、ゲームルールと思考AIの役割をきっぱり分けたことでした。通常のPythonループでは1秒間に数百手しか進まない盤面処理をJAXの純粋関数へ落とし込み、<code>jax.vmap</code> と <code>jax.jit</code> でXLAコンパイルしたことで、単一GPU上で<strong>1秒間に100万手以上</strong>のシミュレーションが回るようになりました。</p>
+
+                    <p>プレイテストのループが毎秒100万手まで速くなると、AI側の探索は「巨大なネットワークにルールごと覚えさせる」必要がなくなります。最大高さ、穴の数、窪みの深さ、平坦度、相手への妨害度といった盤面評価の重みベクトルを、100個体による総当たり戦とエリート選抜の<strong>CEM（交叉エントロピー法）</strong>で何千世代も回すだけで、1手先読みでも手強いLv11+の思考AIが育ちました。</p>
+
+                    <p>推論モデルが軽ければ、実行時の配布も素直になります。ブラウザ側ではJS Worker内のONNX Runtime Webでラグなく1手先読みを回し、対人戦はPeerJSのWebRTC DataChannelによる完全P2Pで中央サーバーを持たない構成にしました。</p>
+
+                    <h2>4. 個人開発のゲームAIにそのまま効く教訓</h2>
+
+                    <p>3AGameFactory-GameBenchが示した「コードは書けても統合とプレイテストで崩れる」という現象は、そのまま「ゲームのルール検証をAI任せにする危うさ」の裏返しです。</p>
+
+                    <ul>
+                        <li><strong>ルールと物理は決定論のハーネスへ逃がす：</strong> 盤面の合法手や勝敗判定を純粋関数として切り出しておけば、AIが壊しても原因がルール側か評価側か即座に切り分けられます。</li>
+                        <li><strong>プレイテストの反復回数を桁で増やす：</strong> 10ラウンドの手直しではなく、毎秒100万手級のシミュレータを回して分布を更新するほうが、対戦ゲームでは圧倒的に強い収束を見せます。</li>
+                        <li><strong>推論の軽さがUXを決める：</strong> 訓練側の重い探索をJAXのGPU並列に閉じ込めておけば、プレイヤーの手元ではONNX Runtime WebとPWAだけで完結する軽い体験を残せます。</li>
+                    </ul>
+
+                    <h2>まとめ</h2>
+
+                    <ul>
+                        <li>Hugging Face Daily Papersの『3AGameFactory-GameBench』（<code>arXiv:2612.01413</code>）は、最先端LLMが単体コードで約95/100を出しても、アセット一貫性（50/100未満）やプレイテスト後の統合（59/100前後）で大きく落ちる現実を示しました。</li>
+                        <li>Zennやはてブで広がるハーネス設計論と同じく、鍵になるのはモデル単体の賢さではなく、決定論的に正しさを確かめて素早く反復できる外側の足場です。</li>
+                        <li>Choices Battle Blocksでは盤面をJAXの純粋関数（1秒100万手以上）へ切り出し、CEMで100個体の総当たり淘汰を回すことで、ブラウザ上でONNX Runtime Web＋WebRTC P2Pにより軽快に動く対戦AIを実現しています。</li>
+                    </ul>
+                </section>
+
+                <section class="text-en">
+                    <p><strong>3AGameFactory-GameBench</strong> (<code>arXiv:2612.01413</code>) on Hugging Face Daily Papers evaluated LLMs and coding agents across 4 engines (Unity, Godot, Three.js, Unreal Engine 5), 12 genres, and 1,741 asset tasks. Even frontier setups reaching ~95/100 on standalone code quality dropped below 50/100 on asset/reference consistency and around 59/100 on textured environment integration after up to 10 rounds of playtesting and refinement.</p>
+                    <p>That result echoes current developer discussions around harness engineering: model intelligence alone stalls without deterministic verification and fast feedback loops. In <strong>Choices Battle Blocks</strong>, we separated the deterministic 20x10 puzzle rules into pure <code>jax.jit</code> / <code>jax.vmap</code> functions running over 1,000,000 moves/sec on a single GPU, optimized evaluation weights across 100-agent round-robin and survival matches via CEM (producing the Lv11+ lookahead AI), and deployed lightweight client-side execution with ONNX Runtime Web and PeerJS WebRTC P2P.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>Choices Battle Blocks をプレイする</h3>
+                    <p>JAX×CEMで鍛えたLv11+ AI対戦とWebRTC P2Pオンライン対戦をブラウザでそのまま遊べます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://choices-battle-blocks.pages.dev/" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            ゲームをプレイ ↗
+                        </a>
+                        <a href="https://github.com/g0083/Choices-Battle-Blocks" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
