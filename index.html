@@ -58,7 +58,7 @@
             <button class="tab-btn" data-tab="blog">
                 <span class="text-jp">📝 記事・ブログ</span>
                 <span class="text-en">📝 Articles & Blog</span>
-                <span class="tab-badge">28</span>
+                <span class="tab-badge">29</span>
             </button>
         </div>
 
@@ -123,7 +123,12 @@
                                 <span class="text-jp">📝 関連記事</span>
                                 <span class="text-en">📝 Related Article</span>
                             </div>
-                            <a href="posts/meltype-sage-keyless-ime-zerocon.html" class="related-link">
+                            <a href="posts/recurloop-time-to-ground-zerocon.html" class="related-link">
+                                <span class="text-jp">【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が示す計算効率と時間効率</span>
+                                <span class="text-en">【Architecture】Recurloop, Time to Ground &amp; Kozuchi PHOTON: Latency-Density Lessons for 18.7 MiB Local IME</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/meltype-sage-keyless-ime-zerocon.html" class="related-link" style="margin-top: 0.6rem;">
                                 <span class="text-jp">【考察】「Meltype」と「Sage-Interaction」に学ぶ邪魔にならないローカルIMEの条件</span>
                                 <span class="text-en">【Architecture】Keyless IME UX: Lessons from Meltype &amp; Sage-Interaction</span>
                                 <span class="arrow">→</span>
@@ -466,6 +471,32 @@
         <!-- TAB 2: Blog & Articles Panel -->
         <div id="tab-blog" class="tab-panel">
             <div class="projects-grid">
+                <!-- Article: Recurloop, Time to Ground, Kozuchi PHOTON & ZeroConvert-IME (2026/12/04) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="Recurloop, Time to Ground, Kozuchi PHOTON and ZeroConvert-IME v0.9.0" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Edge AI / Architecture</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が同じ日に示した計算効率と時間効率――18.7 MiBのローカルIMEの視点</span>
+                            <span class="text-en">Recurloop (arXiv:2612.03907), Time to Ground &amp; Kozuchi PHOTON: Latency-Density Lessons for 18.7 MiB Local IME</span>
+                        </h3>
+                        <p class="text-jp">2026年12月4日の3つの注目動向――小規模ループ型「Recurloop Transformer」（113M〜1.3B）、実時間UI評価「Time to Ground」（H-GATE）、階層処理「Fujitsu Kozuchi PHOTON 35B A3B」を、ZeroConvert-IME v0.9.0の1打鍵5〜7ms・840問98.7〜99.5%の公開実測と照らし合わせます。</p>
+                        <p class="text-en">Connecting Dec 4 highlights—Recurloop Transformer (113M–1.3B, 2.39× FLOP efficiency), Time to Ground (H-GATE over 9,160 GUI tasks), and Fujitsu Kozuchi PHOTON 35B A3B—with ZeroConvert-IME v0.9.0's 18.7 MiB, 5–7 ms live keystroke benchmarks.</p>
+                        <a href="posts/recurloop-time-to-ground-zerocon.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
                 <!-- Article: 3AGameFactory-GameBench, Harness Engineering & Choices Battle Blocks (2026/12/03) -->
                 <article class="card">
                     <div class="card-image-wrapper">

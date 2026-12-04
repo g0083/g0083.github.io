@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が同じ日に示した計算効率と時間効率――18.7 MiBのローカルIMEの視点 | O-ya tech</title>
+    <meta name="description" content="2026年12月4日に並んだ「Recurloop Transformer」(arXiv:2612.03907)、「Time to Ground」(arXiv:2611.41659)、富士通「Kozuchi PHOTON 35B A3B」を手がかりに、ZeroConvert-IME v0.9.0の18.7 MiB・1打鍵5〜7ms応答・840問98.7〜99.5%という公開実測値からリアルタイムAI設計を考察します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/recurloop-time-to-ground-zerocon.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が同じ日に示した計算効率と時間効率">
+    <meta property="og:description" content="パラメータを増やす競争から、実時間効率（H-GATE）と重み再利用・階層処理の競争へ。2026年12月4日の3つの動向をZeroConvert-IME v0.9.0の公開実測と照らし合わせます。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/recurloop-time-to-ground-zerocon.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container article-container">
+        <a href="../index.html?tab=blog" class="nav-back">← 記事一覧に戻る</a>
+
+        <article>
+            <div class="article-header">
+                <span class="article-category">Edge AI / Architecture</span>
+                <h1 class="article-title">【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が同じ日に示した計算効率と時間効率――18.7 MiBのローカルIMEの視点</h1>
+                <div class="article-meta">
+                    <span>投稿日: 2026年12月4日</span>
+                    <span>筆者: O-ya tech (g0083)</span>
+                    <span>関連: ZeroConvert-IME v0.9.0 / Recurloop (arXiv:2612.03907) / Time to Ground (arXiv:2611.41659)</span>
+                </div>
+            </div>
+
+            <!-- Related Project Banner -->
+            <div class="related-project-banner" style="background: rgba(80, 200, 120, 0.08); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 14px 18px; margin-bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <span style="font-size: 0.75rem; color: #50C878; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Related Project / 関連プロジェクト</span>
+                    <strong style="font-size: 1.15rem; color: #fff;">ZeroConvert-IME v0.9.0</strong>
+                    <div style="font-size: 0.88rem; color: #b0b0b0; margin-top: 2px;">18.7 MiBの軽量モデルで1打鍵5〜7ms・840問98.7〜99.5%を実現するローカルAI日本語IME</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <a href="../index.html?project=zeroconvert" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">トップで見る ↗</a>
+                    <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">GitHub</a>
+                </div>
+            </div>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>2026年12月4日、Hugging Face Daily Papersと国内のLLMニュースに、サイズも対象ドメインも異なる3つの発表が並びました。ZGCAGIによる小規模モデル論文『<strong>Recurloop Transformer</strong>』（<code>arXiv:2612.03907</code>）、GUIエージェントの応答効率を人間の完了時間で測る『<strong>Time to Ground</strong>』（<code>arXiv:2611.41659</code>）、そして富士通の階層処理アーキテクチャ「<strong>Fujitsu Kozuchi PHOTON</strong>」（および国産LLM「35B A3B」）です。</p>
+
+                    <p>113M〜1.3BのTransformer、35BのエンタープライズLLM、画面操作のVLMと領域はバラバラですが、3件とも「トークン数を愚直に並べて重い推論を回すやり方では、実運用の速度と効率が頭打ちになる」という一点で重なっています。</p>
+
+                    <p>ローカルAI日本語IME「<strong>ZeroConvert-IME v0.9.0</strong>」では、18.7 MiBの極小モデルを毎打鍵走らせながら、人間のタイピングに引っかからない応答速度を目標にしてきました。3つの最新動向とZeroConvert-IME v0.9.0の公開実測値を並べて、リアルタイムAIに求められる設計の共通項を整理します（モデル学習・変換ロジックの詳細は（内部）に留めます）。</p>
+
+                    <h2>1. 「Time to Ground」が突きつけた時間効率の現実</h2>
+
+                    <p>UIと結びつくAIでは、正答率だけを競うベンチマークは実用の指標になりません。Shanghai Jiao Tong UniversityやShanghai AI Laboratoryなどによる『<strong>Time to Ground: Can GUI Grounding Match Human Efficiency?</strong>』（<code>arXiv:2611.41659</code>）は、そのギャップを正面から測り直した論文です。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">Time to Ground（arXiv:2611.41659）の公開ベンチマーク結果</div>
+                        <p style="margin: 0;">Windows / macOS / Ubuntu / iOS / iPadOS / Androidの6環境・36シナリオを含む <strong>9,160タスク</strong>（ScreenSpot-Efficiency: SS-E）に、11名の熟練者による実測完了時間を付与。精度と遅延を人間の基準時間で評価する <strong>H-GATE</strong> 指標で38モデル・87推論設定を測定した結果、<strong>長い思考連鎖（reasoning）やズーム操作を増やすほど、遅延の増大によって総合的な時間効率が低下する</strong>ことが示されました。</p>
+                    </div>
+
+                    <p>日本語IMEの打鍵ループは、この時間制約をさらにシビアにした世界です。1文字打つたびに100ms待たされるなら、変換精度が99%でも人間はキー入力を止めてしまいます。ZeroConvert-IME v0.9.0では、Windows CPU環境（Nano v4.2 IQ4_emb8・18.7 MiB）のライブ変換で1打鍵平均 <strong>5.31〜6.60 ms</strong>、60Hzの1フレーム（16.6ms）の半分以下に収めました。</p>
+
+                    <p>『Time to Ground』では画像トークン予算を極端に削りすぎると精度が急落する現象も報告されていますが、入力支援の現場でも「ただ削って軽くする」だけでは誤変換が増えてやり直し時間が膨らみます。精度を落とさず推論の壁時間を縮める構造そのものが問われます。</p>
+
+                    <h2>2. 「Recurloop Transformer」の113M設計と現在トークン保護</h2>
+
+                    <p>パラメータ数を増やさずに表現力を稼ぐアプローチとして、同日に注目を集めたのが『<strong>Recurloop Transformer: Superposition Across Depth and Tokens</strong>』（<code>arXiv:2612.03907</code>）です。公開されている重みは <strong>113M・400M・766M・1.3B</strong> と小〜中規模帯に集中しています。</p>
+
+                    <p>従来のLooped Transformerは同じ層を縦方向（深さ方向）に繰り返し、状態保持型モデルは横方向（トークン間）に状態を受け渡します。ところが両方を単純な1本のストリームで混ぜると、<strong>過去の文脈履歴が「いま処理しているトークン自身の情報」を濁らせてしまう干渉</strong>が起きます。</p>
+
+                    <ul>
+                        <li><strong>非対称2ストリーム多重化（Asymmetric Two-Stream Multiplexing）：</strong> 現在トークンの純粋な経路を独立させ、履歴コンテキストを別経路から注入して干渉を抑える。</li>
+                        <li><strong>計算効率と学習速度：</strong> 113M〜1.3Bの範囲で従来比最大 <strong>2.39倍のFLOP効率</strong>（データ反復なしで2.0倍）、H100上の学習壁時間で <strong>1.64〜1.85倍の高速化</strong>を達成。1.3Bモデルで10タスク平均 <strong>55.65%</strong> を記録し、Qwen3.5-2B-Base（53.60%）を上回った。</li>
+                    </ul>
+
+                    <p>最小構成の113Mというサイズは、ZeroConvert-IMEのベース規模（0.09B・Nano v4.2 IQ4_emb8で18.7 MiB）のすぐ隣にあります。小規模モデルで文脈と現在入力を扱うとき、直前の履歴に引きずられて目の前の読みが崩れる失敗はIMEでも定番の罠です。現在の入力信号を濁らせない構造と出力制御（内部）を分ける発想は、サイズ制約の厳しいモデルほど効いてきます。</p>
+
+                    <h2>3. 富士通「Kozuchi PHOTON」が示す階層化と有効パラメータの圧縮</h2>
+
+                    <p>同じく12月4日に発表された富士通の「<strong>Fujitsu Kozuchi PHOTON</strong>」は、巨大なモデル側で同じ非効率を解消する例です。トークンを最初から最後までフラットに処理するのではなく、文章を意味のまとまりとして階層的に扱うことで計算量とメモリ消費を抑えています。</p>
+
+                    <p>既存のオープンウェイトモデルを変換した場合で最大 <strong>約10倍の推論スループット</strong>（100万トークン並列処理時）、ゼロから学習した国産LLM「<strong>Fujitsu Kozuchi PHOTON 35B A3B</strong>」（総パラメータ350億／1回あたりの有効稼働パラメータ約30億）では26種のベンチマークのうち21種でGemma 4 26B A4Bを上回り（幾何平均 <strong>56.5% 対 37.6%</strong>）、最大 <strong>約8.3倍の推論高速化</strong>が報告されています。</p>
+
+                    <p>35B全体を抱えつつ有効パラメータを3Bに絞る「A3B」設計と、18.7〜27.7 MiBの単一モデルをCPU上で数ミリ秒で回すエッジ設計はスケールこそ違いますが、「すべての重み・すべてのステップを毎回フル稼働させない」という方向性は一致しています。</p>
+
+                    <h2>4. 3つの動向とZeroConvert-IME v0.9.0の公開実測</h2>
+
+                    <p>本日の3件と、ZeroConvert-IME v0.9.0で公開しているベンチマーク・実測値を同じ軸で並べると次のようになります。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>発表 / プロジェクト</th>
+                                <th>サイズ / 構成</th>
+                                <th>速度・効率の設計軸</th>
+                                <th>公開実測スコア</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Recurloop Transformer</strong><br>(<code>arXiv:2612.03907</code>)</td>
+                                <td>113M / 400M / 766M / 1.3B</td>
+                                <td>縦・横ループの重み再利用＋2ストリーム分離で現在トークン保護</td>
+                                <td>最大 <strong>2.39倍</strong> FLOP効率<br>1.3Bで10タスク平均 <strong>55.65%</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Time to Ground</strong><br>(<code>arXiv:2611.41659</code>)</td>
+                                <td>38モデル / 87推論設定<br>(SS-E 9,160タスク)</td>
+                                <td>人間の完了時間を基準に精度と遅延の積（H-GATE）を評価</td>
+                                <td>思考連鎖やズーム増は実時間効率を悪化、高速構成との両立が課題</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Fujitsu Kozuchi PHOTON</strong><br>(2026年12月4日発表)</td>
+                                <td>35B総パラメータ / <strong>3B稼働</strong> (A3B)</td>
+                                <td>意味単位の階層化でフラットな計算・メモリ消費を削減</td>
+                                <td>26ベンチマーク中21種でGemma 4 26B A4B超え（<strong>56.5%</strong>）、推論最大約 <strong>8.3倍</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>ZeroConvert-IME v0.9.0</strong><br>(ZeroCon Nano v4.2)</td>
+                                <td>IQ4_emb8: <strong>18.7 MiB</strong><br>Q8: <strong>27.7 MiB</strong></td>
+                                <td>推論エンジンのオーバーヘッド削減と極小モデル特化（内部）</td>
+                                <td>840問 <strong>98.7%〜99.5%</strong><br>Windows CPUライブ <strong>5.31〜6.60 ms/打鍵</strong><br>Android <strong>32.92 ms</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p>ZeroConvert-IME v0.9.0の840問一括計測では、旧エンジンの <strong>24.55秒</strong> から <strong>7.69秒（Windows CPU）</strong>、<strong>6.58秒（Vulkan）</strong> まで縮み、Android（Snapdragon 8 Elite）でも <strong>71.95 ms → 32.92 ms</strong> に短縮しました。同時に正答率もNano v4.2 IQ4_emb8（18.7 MiB）で <strong>829/840（98.7%）</strong>、Nano v4.2 Q8（27.7 MiB）で <strong>836/840（99.5%）</strong> を維持しています。</p>
+
+                    <p>サイズを10倍にしなくても、またユーザーを待たせる多段推論を挟まなくても、計算の通り道と評価軸を現実の操作時間に合わせれば実用域の精度は引き出せます。2026年12月4日の論文とニュースは、クラウドLLMから端末内の極小モデルまで、AIの評価基準が「生の大きさ」から「1ミリ秒・1FLOPあたりの密度」へ移ったことを裏づけています。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>On December 4, 2026, three separate announcements converged on the same engineering lesson: <strong>Recurloop Transformer</strong> (<code>arXiv:2612.03907</code>, 113M–1.3B) separates pure current-token signals from carried history to reach up to 2.39× FLOP efficiency; <strong>Time to Ground</strong> (<code>arXiv:2611.41659</code>) evaluates 38 models across 9,160 GUI tasks with H-GATE and shows heavy reasoning loops degrade human-referenced time efficiency; and <strong>Fujitsu Kozuchi PHOTON 35B A3B</strong> activates 3B parameters hierarchically for up to ~8.3× faster inference while outperforming Gemma 4 26B A4B on 21/26 benchmarks (56.5% vs 37.6%).</p>
+
+                    <p>From the edge-AI side, <strong>ZeroConvert-IME v0.9.0</strong> reflects the same constraint on real-time Japanese input: keeping <code>ZeroCon Nano v4.2</code> at <strong>18.7 MiB</strong> (IQ4_emb8, 829/840 = <strong>98.7%</strong>) and <strong>27.7 MiB</strong> (Q8, 836/840 = <strong>99.5%</strong>), while running live conversion in <strong>5.31–6.60 ms per keystroke</strong> on Windows CPU (7.69 s total on 840 cases; 6.58 s on Vulkan) and <strong>32.92 ms</strong> on Snapdragon 8 Elite Android. Performance summary only; internal training and conversion logic remain private.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.9.0 を試してみる</h3>
+                    <p>18.7 MiBのローカルAIモデルと5〜7ms台のライブ変換を、Windows / Androidでそのまま体験できます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/latest" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            最新版をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 g0083. All rights reserved.</p>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
