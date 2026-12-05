@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【考察】「Freehand」が示したBitter Lessonの境界線――なぜフロンティアはハーネスを削り、18.7 MiBのローカルIMEはハーネスで勝つのか | O-ya tech</title>
+    <meta name="description" content="Microsoft Researchらの論文「Freehand: The Bitter Lesson Comes to Agent Harnesses」(arXiv:2612.02442)、極小エッジSLM「GigaEdge-LLM」(129.3M)、Zennで話題の「Skill / MCP と計測でたわむれる」を手がかりに、ZeroConvert-IME v0.9.0（18.7 MiB・5〜7ms・誤確定0件）の公開実測値から、モデル規模によるハーネス設計の境界線を考察します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/freehand-bitter-lesson-gigaedge-zerocon.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="【考察】「Freehand」が示したBitter Lessonの境界線――なぜ18.7 MiBのローカルIMEはハーネスで勝つのか">
+    <meta property="og:description" content="フロンティアモデルには足枷（Cage）になるハーネスも、極小エッジSLMには必須の杖（Crutch）になる。Freehand (arXiv:2612.02442)、GigaEdge-LLM、Zennの計測記事をZeroConvert-IME v0.9.0の公開実測値と並べて整理します。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/freehand-bitter-lesson-gigaedge-zerocon.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container article-container">
+        <a href="../index.html?tab=blog" class="nav-back">← 記事一覧に戻る</a>
+
+        <article>
+            <div class="article-header">
+                <span class="article-category">Edge AI / Architecture</span>
+                <h1 class="article-title">【考察】「Freehand」が示したBitter Lessonの境界線――なぜフロンティアはハーネスを削り、18.7 MiBのローカルIMEはハーネスで勝つのか</h1>
+                <div class="article-meta">
+                    <span>投稿日: 2026年12月5日</span>
+                    <span>筆者: O-ya tech (g0083)</span>
+                    <span>関連: ZeroConvert-IME v0.9.0 / Freehand (arXiv:2612.02442) / GigaEdge-LLM</span>
+                </div>
+            </div>
+
+            <!-- Related Project Banner -->
+            <div class="related-project-banner" style="background: rgba(80, 200, 120, 0.08); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 14px 18px; margin-bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <span style="font-size: 0.75rem; color: #50C878; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Related Project / 関連プロジェクト</span>
+                    <strong style="font-size: 1.15rem; color: #fff;">ZeroConvert-IME v0.9.0</strong>
+                    <div style="font-size: 0.88rem; color: #b0b0b0; margin-top: 2px;">18.7 MiBの軽量モデルと計測された決定論ハーネスで1打鍵5〜7ms・誤確定0件を実現するローカルAI日本語IME</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <a href="../index.html?project=zeroconvert" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">トップで見る ↗</a>
+                    <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">GitHub</a>
+                </div>
+            </div>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>AIエージェントの外側を包む制御コード、いわゆるハーネスをめぐる議論が今週に入って一段と鮮明になりました。Microsoft Researchらの論文『<strong>Freehand: The Bitter Lesson Comes to Agent Harnesses</strong>』（<code>arXiv:2612.02442</code>）は、最新のフロンティアモデルから過剰なプリセットや専用ツールを剥がした方がスコアも速度も上がる、と数字で示しています。</p>
+
+                    <p>国内のエンジニアコミュニティでも、12月4日〜5日にかけてZennやはてなブックマークのITカテゴリで「コーディングエージェントのハーネスは自作せよ（このように）」「Skill / MCP と計測でたわむれる」といった実践記事が並びました。</p>
+
+                    <p>では、モデルの外側にある制御やハーネスはすべて薄くすべきなのか。ローカルCPUで動く <strong>18.7 MiB</strong> の日本語IME「<strong>ZeroConvert-IME v0.9.0</strong>」や、Hugging Faceで公開された <strong>129.3M</strong> のオンデバイスモデル「<strong>GigaEdge-LLM</strong>」を並べると、実は逆の景色が見えてきます。本稿はZeroConvert-IME v0.9.0の公開実測値だけを使い、モデルの規模によってハーネスの役割がどう反転するかを整理します（モデル学習・推論レシピの詳細は（内部）に留めます）。</p>
+
+                    <h2>1. 「Freehand」の主張：杖（Crutch）から檻（Cage）へ</h2>
+
+                    <p>Rich Suttonの「Bitter Lesson」は、人間が手で組んだルールやドメイン知識よりも、計算量と汎用手法の方が長期的には勝つという経験則です。『Freehand』はこれをエージェントのハーネスに当てはめました。</p>
+
+                    <p>従来のエージェント基盤は、モデルがタスクを見る前から「長いシステムプロンプト」「数十個の専用ツール」「固定のタイムアウト」「しきい値ベースの自動履歴要約」を先回りで押し付けます。著者はこの仕組みを、弱いモデルにとっては支えになる<strong>杖（Crutch）</strong>であり、フロンティアモデルにとっては能力を縛る<strong>檻（Cage）</strong>だと切り分けました。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">Freehand（arXiv:2612.02442）の実験結果</div>
+                        <p style="margin: 0;">専用ツールや自動要約を削り、<strong>bashシェル</strong>・モデル自身が編集できるメモリファイル（<code>transcript.json</code>）・コストと時間を伝える<strong>メーター</strong>と約200語の短いプロンプトだけを与えた結果、5領域・3モデル群・全11設定でCodex / Claude Code / Gemini CLIなどの純正ハーネスを上回り、平均 <strong>+5.1ポイント</strong>、コスト <strong>49%削減</strong>、実行時間 <strong>17%〜62%短縮</strong> を記録。ただし、<strong>下位・小型モデルでは依然として構造化された純正ハーネスが優位</strong>であることも確認されています。</p>
+                    </div>
+
+                    <p>ここが重要な分岐点です。フロンティアモデルほど判断を外出しせずモデルに返した方が強い一方、パラメータや計算資源に厳しい上限がある小型モデルでは、外側のハーネスが依然として精度と安全性を支える主役になります。</p>
+
+                    <h2>2. 129.3Mの「GigaEdge-LLM」と18.7 MiBの「ZeroConvert-IME」が立つ側</h2>
+
+                    <p>同じタイミングでHugging Faceに登場したSberの <strong><code>ai-sage/GigaEdge-LLM</code></strong>（MITライセンス）は、Freehandが言う「構造化が必要な領域」を極端に突き詰めた例です。スマートホームのオフライン音声制御向けに、バックボーン <strong>129.3M</strong>（推測デコード用MTPヘッド込みで160.1M）、ドメイン特化で刈り込んだ <strong>8,448語彙</strong>、KVキャッシュを抑えるハイブリッドSliding Window Attention（<code>SWA=128</code>・2,048トークン時約8 MB）を採用し、Q4_0量子化で <strong>約73〜90.6 MB</strong> のGGUFとしてエッジCPU上で動かします。</p>
+
+                    <p>ZeroConvert-IME v0.9.0はさらに小さいサイズ帯にいます。標準の <code>ZeroCon Nano v4.2 IQ4_emb8</code> は <strong>18.7 MiB</strong>、<code>Nano v4.2 Q8</code> でも <strong>27.7 MiB</strong> です。このサイズでは、モデル単体に汎用推論や巨大な固有名詞知識を全部背負わせるわけにはいきません。その代わり、モデルの前後にあるハーネス側（内部）が明確な役割分担を引き受けています。</p>
+
+                    <ul>
+                        <li><strong>語彙と辞書の役割分担：</strong> 840問ベンチマークではモデル単体でもNano v4.2 IQ4_emb8が <strong>828〜829/840（98.6〜98.7%）</strong>、Q8が <strong>836/840（99.5%）</strong> を出しますが、全国住所・町字辞書（161万組超）やオンデマンド追加辞書は軽量な外部データとして切り離し、追加辞書100問でもv4.1の57〜73%から <strong>99〜100%</strong> へ引き上げています。</li>
+                        <li><strong>誤確定を防ぐ3段階の確定制御：</strong> 長文228件の評価で、Nano v4.2の早めモードは自動確定の発動文割合を <strong>55.3% → 83.3%</strong>、確定読み割合を <strong>35.9% → 54.4%</strong> へ伸ばしつつ、最終文と食い違う誤確定を <strong>0件（0.0%）</strong> に抑えました。直後に言い換えたくなればBackspaceやEscで即座に戻せます。</li>
+                        <li><strong>タイポ補正の追従再調整：</strong> 編集中シーケンス422回で平均遅延を <strong>35.04 ms → 14.47 ms（約59%短縮）</strong>、220ms超過のスパイクを <strong>1回 → 0回</strong> に抑え、後から入力が続いた場合は自動取り消しや再調整をかけます。</li>
+                    </ul>
+
+                    <p>フロンティアエージェントなら「モデルに任せろ」で済む場面でも、18.7 MiBのローカルIMEで確定や誤補正をモデル任せにすれば、変換が暴走した瞬間にユーザーの文章が壊れます。ここではハーネスは檻ではなく、数ミリ秒の操作ループを守る安全装置そのものです。</p>
+
+                    <h2>3. 共通するルールは「推測するな、計測せよ」</h2>
+
+                    <p>12月5日のGoogle Cloud Japan Advent Calendar 2026で公開されたZenn記事『<strong>Skill / MCP と計測でたわむれる</strong>』は、ハーネスやツールを増やしたときの落とし穴を「推測するな、計測せよ」という言葉で突いています。SkillやMCPを足すほど裏側のトークン消費や誤爆が見えにくくなるため、構成を変えながらメトリクスを測ってCIで担保する必要がある、という話です。</p>
+
+                    <p>12月4日に注目を集めたZenn記事『<strong>コーディングエージェントのハーネスは自作せよ（このように）</strong>』も、組織やプロダクトによって最適解が違う以上、既製品を丸呑みせず自分で作って検証し続けるべきだと説いています。実は『Freehand』が純正ハーネスを削ったのも、Zennの2本が計測と自作を推すのも、ZeroConvert-IMEで毎バージョン固定ベンチマークを回すのも、根っこは同じです。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>アプローチ / 事例</th>
+                                <th>モデル規模・対象</th>
+                                <th>ハーネスに対する設計判断</th>
+                                <th>公開されている実測・成果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Freehand</strong><br>(<code>arXiv:2612.02442</code>)</td>
+                                <td>フロンティアLLMエージェント</td>
+                                <td>過剰なツール・自動要約を削り、bash＋可変メモリ＋メーターへ最小化</td>
+                                <td>全11設定で純正比 <strong>+5.1pt</strong>、コスト <strong>-49%</strong>、速度 <strong>17〜62%向上</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Skill / MCP と計測でたわむれる</strong><br>(Zenn 2026/12/05)</td>
+                                <td>ADK / MCP・Skills構成</td>
+                                <td>追加したツールやスキルのトークン消費・挙動をメトリクスで可視化し最適化</td>
+                                <td>勘に頼らず構成変更ごとの負荷と誤爆を継続検証</td>
+                            </tr>
+                            <tr>
+                                <td><strong>GigaEdge-LLM</strong><br>(<code>ai-sage/GigaEdge-LLM</code>)</td>
+                                <td><strong>129.3M</strong>（MTP込160.1M）<br>Q4_0 約73〜90.6 MB</td>
+                                <td>8,448語彙への刈り込み＋SWA=128＋関数呼び出し特化でCPU常駐</td>
+                                <td>2,048トークン時KVキャッシュ約 <strong>8 MB</strong>、完全オフライン動作</td>
+                            </tr>
+                            <tr>
+                                <td><strong>ZeroConvert-IME v0.9.0</strong><br>(ZeroCon Nano v4.2)</td>
+                                <td>IQ4_emb8: <strong>18.7 MiB</strong><br>Q8: <strong>27.7 MiB</strong></td>
+                                <td>外付け辞書・3段階自動確定・Esc/BS復元・追従再調整（内部）で極小モデルを補強</td>
+                                <td>840問 <strong>98.7%〜99.5%</strong>、Windows CPUライブ <strong>5.31〜6.60 ms/打鍵</strong>、長文誤確定 <strong>0件</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p>ZeroConvert-IME v0.9.0の840問一括処理では、旧エンジンの <strong>24.55秒</strong> から <strong>7.69秒（Windows CPU）</strong>・<strong>6.58秒（Vulkan）</strong> まで縮み、Android（Snapdragon 8 Elite）でも <strong>71.95 ms → 32.92 ms</strong> に落ちました。ここまで詰めてはじめて「5〜7msのライブ変換を回しながら、誤確定ゼロの自動確定を前倒しする」というUI側の攻めが可能になります。</p>
+
+                    <p>『Freehand』が教えてくれるのは、ハーネスに普遍の正解がないということです。クラウド上の賢いモデルを扱うときは「邪魔な檻を外せているか」を測り、18.7 MiBのローカルモデルを扱うときは「不足を補う杖が遅延を生んでいないか」を測る。どちらの側に立っていても、最後に残るのは実測の数字だけです。</p>
+                </section>
+
+                <section class="text-en">
+                    <p><strong>Freehand: The Bitter Lesson Comes to Agent Harnesses</strong> (<code>arXiv:2612.02442</code>) shows that stripping rigid presets down to a shell, editable <code>transcript.json</code> memory, and a resource meter beats first-party harnesses across all 11 frontier settings (+5.1 points, 49% lower cost, 17%–62% faster)—while explicitly confirming that smaller models still benefit from structured harnesses.</p>
+
+                    <p>On the opposite side of that boundary, Sber's <strong>GigaEdge-LLM</strong> (129.3M backbone, 8,448 pruned tokens, <code>SWA=128</code>, ~73–90.6 MB Q4_0 GGUF) and <strong>ZeroConvert-IME v0.9.0</strong> (<code>ZeroCon Nano v4.2</code> at <strong>18.7 MiB</strong> / 27.7 MiB) rely on tight, measured scaffolding: 840-case accuracy of <strong>98.7%–99.5%</strong>, live Windows CPU latency of <strong>5.31–6.60 ms/keystroke</strong> (7.69 s total; 6.58 s Vulkan), Snapdragon 8 Elite Android latency of <strong>32.92 ms</strong>, <strong>0 miscommits</strong> on 228 long-form cases in Fast auto-commit mode, and <strong>14.47 ms</strong> average typo-correction latency. Like Zenn's Dec 5 ADK/MCP measurement playbooks, the shared rule across both ends of the scale is simple: measure instead of guessing. Performance summary only; internal training and conversion logic remain private.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.9.0 を試してみる</h3>
+                    <p>18.7 MiBのローカルAIモデルと5〜7ms台のライブ変換・3段階自動確定を、Windows / Androidで体験できます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/latest" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            最新版をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 g0083. All rights reserved.</p>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

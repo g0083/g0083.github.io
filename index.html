@@ -58,7 +58,7 @@
             <button class="tab-btn" data-tab="blog">
                 <span class="text-jp">📝 記事・ブログ</span>
                 <span class="text-en">📝 Articles & Blog</span>
-                <span class="tab-badge">29</span>
+                <span class="tab-badge">30</span>
             </button>
         </div>
 
@@ -123,7 +123,12 @@
                                 <span class="text-jp">📝 関連記事</span>
                                 <span class="text-en">📝 Related Article</span>
                             </div>
-                            <a href="posts/recurloop-time-to-ground-zerocon.html" class="related-link">
+                            <a href="posts/freehand-bitter-lesson-gigaedge-zerocon.html" class="related-link">
+                                <span class="text-jp">【考察】「Freehand」が示したBitter Lessonの境界線――なぜ18.7 MiBのローカルIMEはハーネスで勝つのか</span>
+                                <span class="text-en">【Architecture】Freehand (arXiv:2612.02442) &amp; GigaEdge-LLM: Why an 18.7 MiB Local IME Wins with a Harness</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/recurloop-time-to-ground-zerocon.html" class="related-link" style="margin-top: 0.6rem;">
                                 <span class="text-jp">【考察】「Recurloop」「Time to Ground」「Kozuchi PHOTON」が示す計算効率と時間効率</span>
                                 <span class="text-en">【Architecture】Recurloop, Time to Ground &amp; Kozuchi PHOTON: Latency-Density Lessons for 18.7 MiB Local IME</span>
                                 <span class="arrow">→</span>
@@ -471,6 +476,32 @@
         <!-- TAB 2: Blog & Articles Panel -->
         <div id="tab-blog" class="tab-panel">
             <div class="projects-grid">
+                <!-- Article: Freehand, GigaEdge-LLM & ZeroConvert-IME (2026/12/05) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="Freehand, GigaEdge-LLM and ZeroConvert-IME v0.9.0" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Edge AI / Architecture</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">【考察】「Freehand」が示したBitter Lessonの境界線――なぜフロンティアはハーネスを削り、18.7 MiBのローカルIMEはハーネスで勝つのか</span>
+                            <span class="text-en">Freehand (arXiv:2612.02442) &amp; GigaEdge-LLM: Why an 18.7 MiB Local IME Wins with a Tightly Measured Harness</span>
+                        </h3>
+                        <p class="text-jp">フロンティアモデルから過剰な制御を剥がして成果を伸ばした論文「Freehand」(arXiv:2612.02442)、129.3Mのエッジモデル「GigaEdge-LLM」、ZennのSkill/MCP計測記事を手がかりに、ZeroConvert-IME v0.9.0（18.7 MiB・5〜7ms・誤確定0件）の設計を考察します。</p>
+                        <p class="text-en">Connecting Freehand (arXiv:2612.02442, +5.1 pts / -49% cost by stripping frontier harnesses), GigaEdge-LLM (129.3M CPU edge SLM), and Zenn's MCP measurement playbooks with ZeroConvert-IME v0.9.0's 18.7 MiB, 5–7 ms, 0-miscommit design.</p>
+                        <a href="posts/freehand-bitter-lesson-gigaedge-zerocon.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
                 <!-- Article: Recurloop, Time to Ground, Kozuchi PHOTON & ZeroConvert-IME (2026/12/04) -->
                 <article class="card">
                     <div class="card-image-wrapper">
