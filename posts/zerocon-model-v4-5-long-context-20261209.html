@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZeroCon Model v4.5 性能レポート――60〜80文字の長い左文脈とひらがな未変換の改善 | O-ya tech</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:title" content="ZeroCon Model v4.5 性能レポート――60〜80文字の長い左文脈とひらがな未変換の改善">
+    <meta property="og:description" content="ZeroConvert-IME v0.10.0で採用したZeroCon Model v4.5（Nano 15.6 MiB / Standard 53.9 MiB）の840問・現代長文180問・未変換90問ベンチマーク結果と使い心地。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/zerocon-model-v4-5-long-context-20261209.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3.2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 0.75rem 1rem;
+            text-align: left;
+        }
+
+        .comparison-table th {
+            background: rgba(80, 200, 120, 0.12);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .comparison-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .back-nav {
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <h1 class="logo"><a href="../index.html" style="color: inherit; text-decoration: none;">O-ya tech(g0083)'s Projects</a></h1>
+            <div class="header-actions">
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <div class="back-nav">
+            <a href="../index.html?tab=blog" class="back-link">
+                <span>←</span>
+                <span class="text-jp">記事一覧に戻る</span>
+                <span class="text-en">Back to Articles</span>
+            </a>
+        </div>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">Model / Release v0.10.0</span>
+                <h1 class="article-title">ZeroCon Model v4.5 性能レポート――60〜80文字の長い左文脈とひらがな未変換の改善</h1>
+                <div class="article-meta">
+                    <time datetime="2026-12-09">2026.12.09</time>
+                    <span>著者: g0083 (O-ya tech)</span>
+                    <span>対象バージョン: ZeroConvert-IME v0.10.0 / models-v4.5</span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>ZeroConvert-IME v0.10.0で、Windows・Android・Webデモの変換モデルをZeroCon Model v4.5（<code>models-v4.5</code>）へ統一しました。容量はAndroid既定のNano IQ4_emb8で15.6 MiB、Windows既定のStandard IQ4_emb8で53.9 MiBです。ここでは学習手法の内部には触れず、計測結果と実際の使い心地だけをまとめます。</p>
+
+                    <h2>40文字を超える長文での崩れを解消</h2>
+                    <p>これまでのv4.2bでは、確定済みの文章が40文字を超えて続くと変換精度が落ちやすく、長いメールや技術メモを一気に打つ場面でひらがながそのまま残ることがありました。v4.5では60〜80文字の左文脈ウィンドウでも安定して変換できるように改善し、長文中の未変換や同音異義語の取り違えを減らしています。</p>
+                    <p>同時に、「すべて」「おすすめ」「ください」のようにひらがなのままにしたい表現が過剰に漢字化される癖も抑えました。</p>
+
+                    <h2>ベンチマーク結果</h2>
+                    <p>Windows共有エンジン（RTX 4070 Vulkan、最大入力長60文字）で、共通840問・現代長文180問（一括変換および実打鍵の自動確定）・未変換と同音異義語と過剰漢字の90問を測った結果です。予測・誤字訂正・ユーザー学習辞書はすべてオフにしています。</p>
+
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>モデル</th>
+                                <th>サイズ</th>
+                                <th>共通 840問</th>
+                                <th>現代長文 180問 Direct (CER)</th>
+                                <th>現代長文 180問 自動確定 (CER)</th>
+                                <th>未変換・同音 90問 (Direct / AC)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="background: rgba(80, 200, 120, 0.12); font-weight: 700;">
+                                <td>Standard v4.5 Q8</td>
+                                <td>94.4 MiB</td>
+                                <td>809/840 (96.31%)</td>
+                                <td>145/180 (0.66%)</td>
+                                <td>143/180 (0.78%)</td>
+                                <td>76/90 / 78/90</td>
+                            </tr>
+                            <tr style="background: rgba(80, 200, 120, 0.08); font-weight: 700;">
+                                <td>Standard v4.5 IQ4_emb8</td>
+                                <td>53.9 MiB</td>
+                                <td>805/840 (95.83%)</td>
+                                <td>144/180 (0.68%)</td>
+                                <td>145/180 (0.70%)</td>
+                                <td>73/90 / 76/90</td>
+                            </tr>
+                            <tr>
+                                <td>Nano v4.5 Q8</td>
+                                <td>24.6 MiB</td>
+                                <td>789/840 (93.93%)</td>
+                                <td>130/180 (1.03%)</td>
+                                <td>129/180 (1.05%)</td>
+                                <td>67/90 / 65/90</td>
+                            </tr>
+                            <tr style="background: rgba(80, 200, 120, 0.08); font-weight: 700;">
+                                <td>Nano v4.5 IQ4_emb8</td>
+                                <td>15.6 MiB</td>
+                                <td>787/840 (93.69%)</td>
+                                <td>128/180 (1.13%)</td>
+                                <td>125/180 (1.14%)</td>
+                                <td>63/90 / 63/90</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p>Standard v4.5 IQ4_emb8は現代長文180問の自動確定で145/180（文字誤り率0.70%）を記録しました。Android既定のNano v4.5 IQ4_emb8も15.6 MiBのサイズのまま128/180（文字誤り率1.13%）まで届いており、未見の実未変換テスト40問では未変換エラーが半減しています。</p>
+
+                    <h2>使い心地の変化</h2>
+                    <p>長い文章を途中でEnter確定せずに打ち続けても、前半の文脈を引き継いだまま自然に漢字とひらがなが切り替わります。特にスマホのNanoモデルで感じやすかった「長い文の後半だけひらがなで残る」ストレスがかなり減りました。</p>
+                    <p>旧v4.2bを使っていた環境はv0.10.0へ更新すると自動でv4.5へ移行案内が出ます。ブラウザだけで試せるWebデモもNano v4.5 IQ4_emb8へ差し替え済みです。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>ZeroConvert-IME v0.10.0 updates Windows, Android, and the Web/Wasm demo to ZeroCon Model v4.5 (<code>models-v4.5</code>). The default Android model (Nano v4.5 IQ4_emb8) stays at 15.6 MiB and the default Windows model (Standard v4.5 IQ4_emb8) stays at 53.9 MiB while supporting 60–80 character left context windows.</p>
+                    <p>On the development benchmark (Windows shared engine, RTX 4070 Vulkan, without prediction, typo correction, or user learning), Standard v4.5 IQ4_emb8 reaches 805/840 (95.83%) on common cases and 145/180 (0.70% CER) on 180 modern long-text auto-commit cases. Nano v4.5 IQ4_emb8 reaches 787/840 (93.69%) and 128/180 (1.13% CER) on direct long-text conversion, cutting unseen under-conversion errors in half.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.10.0 を試してみる</h3>
+                    <p>Windowsインストーラー・Android APKをGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            v0.10.0 をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

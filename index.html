@@ -123,7 +123,32 @@
                                 <span class="text-jp">📝 関連記事</span>
                                 <span class="text-en">📝 Related Article</span>
                             </div>
-                            <a href="posts/freehand-bitter-lesson-gigaedge-zerocon.html" class="related-link">
+                            <a href="posts/zerocon-model-v4-5-long-context-20261209.html" class="related-link">
+                                <span class="text-jp">【v0.10.0モデル】ZeroCon Model v4.5 性能レポート――60〜80文字の長い左文脈とひらがな未変換の改善</span>
+                                <span class="text-en">【v0.10.0 Model】ZeroCon Model v4.5: 60–80 Char Left Context &amp; Fewer Under-Conversions</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/zerocon-english-fallback-mixed-input-20261209.html" class="related-link" style="margin-top: 0.6rem;">
+                                <span class="text-jp">【v0.10.0機能】日本語モードのまま英単語が打てる――英字フォールバックと日英混在入力</span>
+                                <span class="text-en">【v0.10.0 Feature】English Fallback &amp; Mixed JP+EN Input in Japanese Mode</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/zerocon-typo-correction-parallel-swipe-20261209.html" class="related-link" style="margin-top: 0.6rem;">
+                                <span class="text-jp">【v0.10.0機能】誤字訂正の並列高速化とAndroid QWERTY上スワイプ記号の誤爆補正</span>
+                                <span class="text-en">【v0.10.0 Feature】Parallel Typo Correction &amp; Android QWERTY Swipe-Symbol Recovery</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/zerocon-windows-ime-usability-20261209.html" class="related-link" style="margin-top: 0.6rem;">
+                                <span class="text-jp">【v0.10.0 Windows】標準IME開閉・Shift直接大文字・未変換テキスト即時表示</span>
+                                <span class="text-en">【v0.10.0 Windows】Standard IME Open/Close, Shift Uppercase &amp; Instant Incremental Preview</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/zerocon-android-topbar-editing-ui-20261209.html" class="related-link" style="margin-top: 0.6rem;">
+                                <span class="text-jp">【v0.10.0 Android】2段トップバー・選択編集バー・補正バー統一とスワイプ設定</span>
+                                <span class="text-en">【v0.10.0 Android】2-Row Top Bar, Selection Actions &amp; Unified Correction Bar</span>
+                                <span class="arrow">→</span>
+                            </a>
+                            <a href="posts/freehand-bitter-lesson-gigaedge-zerocon.html" class="related-link" style="margin-top: 0.6rem;">
                                 <span class="text-jp">【考察】「Freehand」が示したBitter Lessonの境界線――なぜ18.7 MiBのローカルIMEはハーネスで勝つのか</span>
                                 <span class="text-en">【Architecture】Freehand (arXiv:2612.02442) &amp; GigaEdge-LLM: Why an 18.7 MiB Local IME Wins with a Harness</span>
                                 <span class="arrow">→</span>
@@ -476,6 +501,136 @@
         <!-- TAB 2: Blog & Articles Panel -->
         <div id="tab-blog" class="tab-panel">
             <div class="projects-grid">
+                <!-- Article: ZeroCon Model v4.5 (2026/12/09) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="ZeroCon Model v4.5 Performance Report" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Model / Release v0.10.0</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">ZeroCon Model v4.5 性能レポート――60〜80文字の長い左文脈とひらがな未変換の改善</span>
+                            <span class="text-en">ZeroCon Model v4.5 Performance Report: 60–80 Char Left Context &amp; Fewer Under-Conversions</span>
+                        </h3>
+                        <p class="text-jp">15.6 MiBのNano v4.5と53.9 MiBのStandard v4.5へ更新。現代長文180問の自動確定でStandard IQ4_emb8が145/180（CER 0.70%）、Nano IQ4_emb8が128/180（CER 1.13%）に到達し、未変換エラーを半減しました。</p>
+                        <p class="text-en">Updates Windows, Android, and Web demo to ZeroCon Model v4.5 (15.6 MiB Nano / 53.9 MiB Standard), supporting 60–80 char left context windows and cutting unseen under-conversion errors in half.</p>
+                        <a href="posts/zerocon-model-v4-5-long-context-20261209.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Article: English Fallback & Mixed Input (2026/12/09) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="ZeroConvert-IME v0.10.0 English Fallback" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Feature / Release v0.10.0</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">日本語モードのまま英単語が打てる――英字フォールバックと日英混在入力（v0.10.0）</span>
+                            <span class="text-en">Type English Without Switching Modes: English Fallback &amp; Mixed JP+EN Input (v0.10.0)</span>
+                        </h3>
+                        <p class="text-jp">日本語モードのまま英単語を打つと自動で先頭候補へ昇格し、ライブ変換プレビューも同期。子音終わり単語や日英混在、正規の大文字小文字辞書、設定でのオン/オフ切替に対応しました。</p>
+                        <p class="text-en">Promotes English words typed in Japanese mode to the top candidate with synced live preview, including trailing consonants, mixed JP+EN spans, canonical casing, and a dedicated settings toggle.</p>
+                        <a href="posts/zerocon-english-fallback-mixed-input-20261209.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Article: Parallel Typo Correction & Swipe-Symbol Recovery (2026/12/09) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="ZeroConvert-IME v0.10.0 Typo Correction and Swipe Symbols" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Performance &amp; Feature / Release v0.10.0</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">誤字訂正の並列高速化とAndroid QWERTY上スワイプ記号の誤爆補正（v0.10.0）</span>
+                            <span class="text-en">Parallel Typo Correction, CPU Thread Auto-Tuning &amp; Android Swipe-Symbol Recovery (v0.10.0)</span>
+                        </h3>
+                        <p class="text-jp">変換と誤字訂正の並列化と端末別スレッド自動調整でSnapdragon 8 Elite 450問が17.66秒→15.96秒、4+4コア機の中央値が49.7ms→40.1msへ短縮。Android QWERTYの上スワイプ記号誤爆も未確定のまま自動補正します。</p>
+                        <p class="text-en">Cuts 450-case runtime to 15.96 s on Snapdragon 8 Elite and median parallel latency to 40.1 ms on big.LITTLE devices, while recovering accidental Android QWERTY up-swipe symbols without premature commits.</p>
+                        <a href="posts/zerocon-typo-correction-parallel-swipe-20261209.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Article: Windows IME Open/Close & Usability (2026/12/09) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="ZeroConvert-IME v0.10.0 Windows Usability" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Windows / Release v0.10.0</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">Windows版の標準IME開閉・Shift直接大文字・未変換テキスト即時表示（v0.10.0）</span>
+                            <span class="text-en">Windows IME Open/Close, Shift Direct Uppercase &amp; Instant Incremental Display (v0.10.0)</span>
+                        </h3>
+                        <p class="text-jp">Windows標準のIMEオン/オフ対応、初期状態や切替キー動作の設定、Shift+英字の直接大文字化、非同期変換を待たない未変換テキストの即時表示と高DPIルビ表示修正をまとめて導入しました。</p>
+                        <p class="text-en">Adds standard Windows IME open/close toggles, configurable initial state and toggle behavior, direct uppercase on Shift+alphabet, instant incremental unconverted rendering, and high-DPI ruby fixes.</p>
+                        <a href="posts/zerocon-windows-ime-usability-20261209.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Article: Android Top Bar & Editing UI Redesign (2026/12/09) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="zeroconvert.png" alt="ZeroConvert-IME v0.10.0 Android UI Redesign" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Android / Release v0.10.0</span>
+                            <button class="project-pill-btn" data-target-project="zeroconvert" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: ZeroConvert-IME ↗</span>
+                                <span class="text-en">Project: ZeroConvert-IME ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">Android版キーボードUI刷新――2段トップバー・選択編集バー・補正バー統一とスワイプ設定（v0.10.0）</span>
+                            <span class="text-en">Android Keyboard UI Redesign: 2-Row Top Bar, Selection Actions &amp; Unified Correction Bar (v0.10.0)</span>
+                        </h3>
+                        <p class="text-jp">1段既定＋選択時に開く全幅2段目編集バー（切り取り・コピー・貼り付け・再変換・翻訳）、元文字と差分が見える5秒自動確定の補正バー、記号候補・スペース設定、設定画面の横スワイプ切替を搭載しました。</p>
+                        <p class="text-en">Introduces a compact 1-row default top bar with full-width 2nd-row selection actions, a unified diff correction bar with 5-second auto-confirm, symbol candidates, swipeable settings tabs, and selection commit fixes.</p>
+                        <a href="posts/zerocon-android-topbar-editing-ui-20261209.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
                 <!-- Article: Freehand, GigaEdge-LLM & ZeroConvert-IME (2026/12/05) -->
                 <article class="card">
                     <div class="card-image-wrapper">

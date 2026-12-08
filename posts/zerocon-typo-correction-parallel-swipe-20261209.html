@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>誤字訂正の並列高速化とAndroid QWERTY上スワイプ記号の誤爆補正（v0.10.0） | O-ya tech</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:title" content="誤字訂正の並列高速化とAndroid QWERTY上スワイプ記号の誤爆補正（v0.10.0）">
+    <meta property="og:description" content="変換と誤字訂正の並列実行・端末別スレッド自動最適化による高速化、不要な自動適用を抑える取り消し学習、Android QWERTYの上スワイプ記号誤爆補正をまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/zerocon-typo-correction-parallel-swipe-20261209.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3.2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.95rem;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 0.75rem 1rem;
+            text-align: left;
+        }
+
+        .comparison-table th {
+            background: rgba(80, 200, 120, 0.12);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .comparison-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .back-nav {
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <h1 class="logo"><a href="../index.html" style="color: inherit; text-decoration: none;">O-ya tech(g0083)'s Projects</a></h1>
+            <div class="header-actions">
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <div class="back-nav">
+            <a href="../index.html?tab=blog" class="back-link">
+                <span>←</span>
+                <span class="text-jp">記事一覧に戻る</span>
+                <span class="text-en">Back to Articles</span>
+            </a>
+        </div>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">Performance &amp; Feature / Release v0.10.0</span>
+                <h1 class="article-title">誤字訂正の並列高速化とAndroid QWERTY上スワイプ記号の誤爆補正（v0.10.0）</h1>
+                <div class="article-meta">
+                    <time datetime="2026-12-09">2026.12.09</time>
+                    <span>著者: g0083 (O-ya tech)</span>
+                    <span>対象バージョン: ZeroConvert-IME v0.10.0（Windows / Android）</span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>ZeroConvert-IME v0.10.0では、誤字訂正の応答速度・自動適用の見極め・Android QWERTYでの記号誤爆対策をまとめて引き上げました。ここでは実機計測の結果と入力時の変化だけを整理します。</p>
+
+                    <h2>変換と誤字訂正の並列化・端末別スレッド自動調整</h2>
+                    <p>通常のかな漢字変換と誤字訂正を並列に走らせ、初回起動時にその端末のCPU構成に合うスレッド配分を自動で選ぶようにしました。WindowsとAndroidで共通の自動調整ロジックを使っています。</p>
+
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>実機環境</th>
+                                <th>測定項目</th>
+                                <th>固定設定（従来）</th>
+                                <th>v0.10.0 自動最適化後</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="background: rgba(80, 200, 120, 0.10); font-weight: 700;">
+                                <td>OnePlus Pad 3（Snapdragon 8 Elite / 2+6コア）</td>
+                                <td>タイポ450問 合計処理時間</td>
+                                <td>17.66 秒</td>
+                                <td>15.96 秒</td>
+                            </tr>
+                            <tr style="background: rgba(80, 200, 120, 0.10); font-weight: 700;">
+                                <td>motorola edge 40（4+4コア）</td>
+                                <td>並列処理 壁時計時間（中央値 p50）</td>
+                                <td>49.7 ms</td>
+                                <td>40.1 ms</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <p>ハイエンド機だけでなくミドルクラスの端末でも、コア構成に応じて過負荷な設定を自動で避けるため、入力中の引っかかりが減ります。</p>
+
+                    <h2>Android QWERTYの上スワイプ記号誤爆を自動で戻す</h2>
+                    <p>AndroidのQWERTYキーボードで速く打っていると、指が少し上に滑って <code>a</code> が <code>@</code>、<code>n</code> が <code>!</code>、<code>m</code> が <code>?</code>、<code>s</code> が <code>#</code> に化けることがあります。従来は記号が入った瞬間に変換が確定してしまい、バックスペースで戻すしかありませんでした。</p>
+                    <p>v0.10.0では、入力途中の上スワイプ記号を即時確定せず未確定のまま保持し、後続の文字と合わせて元のキーに戻して自動訂正します。たとえば <code>おh@よう</code> は「おはよう」、<code>す？いません</code> は「すみません」、<code>お#うし</code> は「おすし」へそのまま直ります。文末の意図的な <code>!</code>・<code>?</code> や括弧のペア、単独の記号入力は従来どおりそのまま入力できます。</p>
+
+                    <h2>自動適用の精度向上と「取り消し学習」</h2>
+                    <p>誤字訂正の自動適用判定を厳密にし、元の入力のほうが自然なケースでの余計な書き換えを減らしました。また、同じ自動訂正をユーザーが明示的に2回取り消すと、以降は自動適用を抑止しつつ手動候補としてだけ残すようにしています。同じ変換中に取り消した場合も再適用されません。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>ZeroConvert-IME v0.10.0 parallelizes conversion and typo correction with automatic per-device CPU thread tuning on first launch, reducing 450-case runtime on Snapdragon 8 Elite from 17.66 s to 15.96 s and median parallel latency on a 4+4 big.LITTLE device from 49.7 ms to 40.1 ms.</p>
+                    <p>On Android QWERTY, accidental up-swipe symbols during composition (such as <code>@</code>, <code>!</code>, <code>?</code>, or <code>#</code>) now remain uncommitted and automatically recover to the intended letter, while intentional trailing punctuation and standalone symbols stay intact. Auto-apply gating has also been tightened and respects repeated user undos.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.10.0 を試してみる</h3>
+                    <p>Windowsインストーラー・Android APKをGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            v0.10.0 をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

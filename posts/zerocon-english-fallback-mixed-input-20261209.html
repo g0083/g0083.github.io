@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本語モードのまま英単語が打てる――英字フォールバックと日英混在入力（v0.10.0） | O-ya tech</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:title" content="日本語モードのまま英単語が打てる――英字フォールバックと日英混在入力（v0.10.0）">
+    <meta property="og:description" content="日本語モードのまま英単語を打ってしまったときに自動で英語候補を先頭表示し、ライブ変換プレビューとも同期するv0.10.0の英字フォールバック機能。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/zerocon-english-fallback-mixed-input-20261209.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3.2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul {
+            margin: 1rem 0 1.5rem 1.4rem;
+        }
+
+        .article-content li {
+            margin: 0.45rem 0;
+        }
+
+        .back-nav {
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <h1 class="logo"><a href="../index.html" style="color: inherit; text-decoration: none;">O-ya tech(g0083)'s Projects</a></h1>
+            <div class="header-actions">
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <div class="back-nav">
+            <a href="../index.html?tab=blog" class="back-link">
+                <span>←</span>
+                <span class="text-jp">記事一覧に戻る</span>
+                <span class="text-en">Back to Articles</span>
+            </a>
+        </div>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">Feature / Release v0.10.0</span>
+                <h1 class="article-title">日本語モードのまま英単語が打てる――英字フォールバックと日英混在入力（v0.10.0）</h1>
+                <div class="article-meta">
+                    <time datetime="2026-12-09">2026.12.09</time>
+                    <span>著者: g0083 (O-ya tech)</span>
+                    <span>対象バージョン: ZeroConvert-IME v0.10.0（Windows / Android）</span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>日本語を入力している途中で、切り替えを忘れたまま <code>github</code> や <code>meeting</code> と打ってしまう場面はよくあります。これまでなら消して英数へ切り替える必要がありました。ZeroConvert-IME v0.10.0では、WindowsとAndroidの共通エンジンに英字フォールバックと日英混在の補完を組み込み、日本語モードのまま英単語をそのまま確定できるようにしました。</p>
+
+                    <h2>英字フォールバックでできること</h2>
+                    <ul>
+                        <li><strong>先頭候補への自動昇格とライブプレビュー同期</strong>: 日本語として不自然なローマ字列を打った場合、英語候補を第1候補へ自動で引き上げ、入力中のライブ変換プレビューもそのまま英単語へ切り替えます。</li>
+                        <li><strong>末尾が子音で終わる英単語にも対応</strong>: <code>build</code> や <code>commit</code> のように子音で終わる単語でも、未変換の子音が残った状態で英語候補が出ます。</li>
+                        <li><strong>日英混在のフレーズ入力</strong>: 日本語の途中に英単語が混ざった入力でも、英語区間だけを切り出して候補を出せます。</li>
+                        <li><strong>正規の大文字小文字を含む内蔵英字辞書</strong>: サービス名や技術用語を含めて内蔵辞書を拡充し、<code>GitHub</code> や <code>iPhone</code>、<code>API</code> のような表記をそのまま選べます。英字モードでの英数字トークン学習にも対応しました。</li>
+                    </ul>
+
+                    <h2>日本語入力の邪魔をしないための切り替え設定</h2>
+                    <p>英字フォールバックが日本語の短い読みと競合したくない人のために、Windows・Androidの両方の設定画面からこの機能を個別にオン・オフできるトグルを追加しました。既定はオンですが、日本語変換だけに集中したい場合はいつでもオフにできます。</p>
+
+                    <h2>使い心地の変化</h2>
+                    <p>チャットやコードレビュー、検索欄で英単語を少し混ぜたいだけのときに、半角/全角キーやモード切替ボタンを行き来する回数が目に見えて減ります。そのまま打ってEnterを押すだけで通るので、思考のリズムが途切れにくくなりました。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>ZeroConvert-IME v0.10.0 adds shared-engine English fallback and mixed Japanese+English input across Windows and Android. When you type an English word without leaving Japanese mode—even words ending in a trailing consonant like <code>build</code> or <code>commit</code>—the engine promotes the English candidate to the top slot and keeps the live conversion preview in sync.</p>
+                    <p>The bundled English dictionary now includes canonical casing for technical and brand terms, English mode supports alphanumeric token learning, and both Windows and Android settings provide a dedicated toggle to turn English fallback on or off.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.10.0 を試してみる</h3>
+                    <p>Windowsインストーラー・Android APKをGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            v0.10.0 をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

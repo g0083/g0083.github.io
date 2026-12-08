@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Windows版の標準IME開閉・Shift直接大文字・未変換テキスト即時表示（v0.10.0） | O-ya tech</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:title" content="Windows版の標準IME開閉・Shift直接大文字・未変換テキスト即時表示（v0.10.0）">
+    <meta property="og:description" content="Windows標準のIMEオン/オフ対応、半角/全角キーの挙動設定、Shift+英字の直接大文字入力、変換待ちを感じさせない未変換テキストの即時表示をまとめたv0.10.0紹介記事。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/zerocon-windows-ime-usability-20261209.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3.2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul {
+            margin: 1rem 0 1.5rem 1.4rem;
+        }
+
+        .article-content li {
+            margin: 0.45rem 0;
+        }
+
+        .back-nav {
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <h1 class="logo"><a href="../index.html" style="color: inherit; text-decoration: none;">O-ya tech(g0083)'s Projects</a></h1>
+            <div class="header-actions">
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <div class="back-nav">
+            <a href="../index.html?tab=blog" class="back-link">
+                <span>←</span>
+                <span class="text-jp">記事一覧に戻る</span>
+                <span class="text-en">Back to Articles</span>
+            </a>
+        </div>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">Windows / Release v0.10.0</span>
+                <h1 class="article-title">Windows版の標準IME開閉・Shift直接大文字・未変換テキスト即時表示（v0.10.0）</h1>
+                <div class="article-meta">
+                    <time datetime="2026-12-09">2026.12.09</time>
+                    <span>著者: g0083 (O-ya tech)</span>
+                    <span>対象バージョン: ZeroConvert-IME v0.10.0（Windows x64）</span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>Windows版ZeroConvert-IME v0.10.0では、普段使いの引っかかりになっていた基本操作をまとめて見直しました。標準IMEのオン・オフ挙動、Shiftキーを押しながらの英字入力、そして高速打鍵時の描画レスポンスが主な改善点です。</p>
+
+                    <h2>Windows標準のIME開閉（オン・オフ）と切替設定</h2>
+                    <ul>
+                        <li><strong>標準IMEオン/オフに対応</strong>: Windows側のIME状態（オン・オフ）と連動し、ショートカットやアプリ側のIME制御、再変換操作と自然に噛み合うようになりました。</li>
+                        <li><strong>切替キーの動作と初期状態をカスタマイズ可能</strong>: 設定画面から「初期IME状態（既定はオフ）」および「切替キーの動作（英語補完付きのラテンモード切替／IMEオフ切替）」を選べます。</li>
+                    </ul>
+
+                    <h2>Shift + 英字の直接大文字入力</h2>
+                    <p>日本語入力中にShiftを押しながらアルファベットを打ったときの既定動作を、大文字の直接入力に変更しました。従来のように一時的な英字モードへ切り替えたい場合は設定から戻せます。また、直前に打った <code>n</code> が消えたり、未確定の文字列が失われたりしていたエッジケースも修正しました。</p>
+
+                    <h2>未変換テキストの即時表示と高DPIルビ表示の改善</h2>
+                    <p>高速に打鍵しているとき、非同期変換の結果を待たずに未変換の増分テキストをその場で描画し、変換が返ってきた瞬間に差し替えるようにしました。キーを打ってから文字が画面に現れるまでの体感待ち時間がなくなります。</p>
+                    <p>あわせて、高DPI環境でルビ（読みオーバーレイ）の上下が途切れる表示崩れや、提案ピル・適用済み補正ピルのクリック挙動も整理しました。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>ZeroConvert-IME v0.10.0 refines everyday Windows typing ergonomics: standard Windows IME open/close integration, configurable toggle-key behavior and initial IME state (defaulting to OFF), direct uppercase input on Shift+alphabet (with a setting to switch back to temporary Latin mode), immediate incremental rendering of unconverted text while async conversion runs, and high-DPI ruby overlay clipping fixes.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.10.0 を試してみる</h3>
+                    <p>WindowsインストーラーをGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            v0.10.0 をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>

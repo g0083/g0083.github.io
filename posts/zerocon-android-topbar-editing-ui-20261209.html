@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android版キーボードUI刷新――2段トップバー・選択編集バー・補正バー統一とスワイプ設定（v0.10.0） | O-ya tech</title>
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:title" content="Android版キーボードUI刷新――2段トップバー・選択編集バー・補正バー統一とスワイプ設定（v0.10.0）">
+    <meta property="og:description" content="Android版ZeroConvert-IME v0.10.0のキーボード上部バー刷新、全幅2段目の選択編集アクション、元の文字と差分が見える補正バー、設定画面のスワイプ切替を紹介します。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/zerocon-android-topbar-editing-ui-20261209.html">
+    <meta property="og:image" content="https://g0083.github.io/zeroconvert.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.05rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3.2rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul {
+            margin: 1rem 0 1.5rem 1.4rem;
+        }
+
+        .article-content li {
+            margin: 0.45rem 0;
+        }
+
+        .back-nav {
+            margin-bottom: 2rem;
+        }
+
+        .back-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <h1 class="logo"><a href="../index.html" style="color: inherit; text-decoration: none;">O-ya tech(g0083)'s Projects</a></h1>
+            <div class="header-actions">
+                <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <div class="back-nav">
+            <a href="../index.html?tab=blog" class="back-link">
+                <span>←</span>
+                <span class="text-jp">記事一覧に戻る</span>
+                <span class="text-en">Back to Articles</span>
+            </a>
+        </div>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">Android / Release v0.10.0</span>
+                <h1 class="article-title">Android版キーボードUI刷新――2段トップバー・選択編集バー・補正バー統一とスワイプ設定（v0.10.0）</h1>
+                <div class="article-meta">
+                    <time datetime="2026-12-09">2026.12.09</time>
+                    <span>著者: g0083 (O-ya tech)</span>
+                    <span>対象バージョン: ZeroConvert-IME v0.10.0（Android）</span>
+                </div>
+            </header>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>Android版ZeroConvert-IME v0.10.0では、キーボード上部のトップバーから編集アクション、誤字訂正の表示、設定画面の操作感までまとめて刷新しました。画面の占有を抑えつつ、必要な操作だけを迷わず押せる構成に変えています。</p>
+
+                    <h2>1段既定＋必要なときだけ開く2段目バー</h2>
+                    <ul>
+                        <li><strong>選択編集アクションを2段目全幅に集約</strong>: テキストを選択すると2段目に全幅の編集バーが開き、切り取り・コピー・貼り付け・全選択・再変換・翻訳を1タップで実行できます。クリップボード候補も選択文字数とコピーボタンの間に自然に並びます。</li>
+                        <li><strong>誤字訂正バーの統一と5秒自動確定</strong>: 自動補正が掛かったときは元の読みと変更差分を並べて表示し、タップでそのまま確定・取り消しボタンで即座に元へ戻せます。操作せずに5秒経つと自動で確定状態へ切り替わり、次の入力を邪魔しません。</li>
+                        <li><strong>QWERTY上段スワイププレビューの切れ解消</strong>: トップバーとの境界で上段キーのスワイププレビューが欠けていた問題と、確定直後の次語予測待ちで2段目がチラつく挙動を修正しました。</li>
+                    </ul>
+
+                    <h2>入力まわりの細かな使いやすさと安定化</h2>
+                    <ul>
+                        <li><strong>記号候補とスペース全角/半角設定</strong>: よく使う記号の変換候補と、スペースの全角・半角を切り替えられる設定を追加しました。</li>
+                        <li><strong>横画面での全画面入力モードを無効化</strong>: 横向きにしたときに編集画面がIMEで覆い隠される古い挙動を止め、元のアプリの画面を見ながら打てるようにしました。</li>
+                        <li><strong>テキスト選択時の二重確定を修正</strong>: 未確定の文章を範囲選択して末尾をタップした際に同じ文字が二重に確定される不具合を解消しました。</li>
+                        <li><strong>設定画面の横スワイプ切替とモデル再開ダウンロード修正</strong>: タブを横スワイプでなめらかに切り替えられるようになり、モデル取得の中断再開時に起きていたHTTP 416エラーも直しています。</li>
+                    </ul>
+                </section>
+
+                <section class="text-en">
+                    <p>ZeroConvert-IME v0.10.0 overhauls the Android keyboard top bar and editing workflow: a compact 1-row default bar that expands a full-width 2nd row for Cut/Copy/Paste/Select All/Reconvert/Translate when text is selected, a unified correction bar showing original vs. corrected diffs with tap-to-confirm and 5-second auto-confirmation, Gboard-style symbol candidates and fullwidth/halfwidth space settings, horizontal swipe tabs in settings, disabled legacy landscape fullscreen extract mode, and fixes for duplicate commits on selection and model download resumes.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ZeroConvert-IME v0.10.0 を試してみる</h3>
+                    <p>Android APK（arm64 / universal）をGitHub Releasesからダウンロードできます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/g0083/ZeroConvert-IME/releases/tag/v0.10.0" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            v0.10.0 をダウンロード ↗
+                        </a>
+                        <a href="https://github.com/g0083/ZeroConvert-IME" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            GitHubリポジトリ ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 O-ya tech (g0083). Hosted on GitHub Pages.</p>
+        </div>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
