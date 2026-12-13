@@ -58,7 +58,7 @@
             <button class="tab-btn" data-tab="blog">
                 <span class="text-jp">📝 記事・ブログ</span>
                 <span class="text-en">📝 Articles & Blog</span>
-                <span class="tab-badge">30</span>
+                <span class="tab-badge">36</span>
             </button>
         </div>
 
@@ -271,6 +271,11 @@
                                 <span class="text-en">【Architecture】Anti-Rasterization: vercel-labs/agent-desktop, DarkModePDF &amp; Typst WASM</span>
                                 <span class="arrow">→</span>
                             </a>
+                            <a href="posts/qwen-svg-remotion-pure-code-media-tools.html" class="related-link" style="margin-top: 0.6rem;">
+                                <span class="text-jp">【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化と設計境界</span>
+                                <span class="text-en">【Architecture】Qwen-SVG &amp; Remotion×Claude Code: Boundaries of Code-First Media</span>
+                                <span class="arrow">→</span>
+                            </a>
                         </div>
                     </div>
                 </article>
@@ -291,6 +296,18 @@
                             </a>
                             <a href="https://github.com/g0083/svg-coverter" class="btn-card-secondary" target="_blank" rel="noopener noreferrer" title="GitHub Repository">
                                 <svg class="icon-github" viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span>
+                            </a>
+                        </div>
+
+                        <div class="related-content-box">
+                            <div class="related-content-title">
+                                <span class="text-jp">📝 関連記事</span>
+                                <span class="text-en">📝 Related Article</span>
+                            </div>
+                            <a href="posts/qwen-svg-remotion-pure-code-media-tools.html" class="related-link">
+                                <span class="text-jp">【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化と設計境界</span>
+                                <span class="text-en">【Architecture】Qwen-SVG &amp; Remotion×Claude Code: Boundaries of Code-First Media</span>
+                                <span class="arrow">→</span>
                             </a>
                         </div>
                     </div>
@@ -501,6 +518,32 @@
         <!-- TAB 2: Blog & Articles Panel -->
         <div id="tab-blog" class="tab-panel">
             <div class="projects-grid">
+                <!-- Article: Qwen-SVG, Remotion & Code-First Media Boundaries (2026/12/13) -->
+                <article class="card">
+                    <div class="card-image-wrapper">
+                        <img src="svg-converter.png" alt="Qwen-SVG, Remotion and Browser-First Media Tools" loading="lazy">
+                    </div>
+                    <div class="card-content">
+                        <div class="card-tag-row">
+                            <span class="tag-category">Architecture / Vector &amp; WASM</span>
+                            <button class="project-pill-btn" data-target-project="svg-converter" title="プロジェクト詳細を表示">
+                                <span class="text-jp">関連: OutlineVectorizer ↗</span>
+                                <span class="text-en">Project: OutlineVectorizer ↗</span>
+                            </button>
+                        </div>
+                        <h3>
+                            <span class="text-jp">【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化――SVG・Typst WASM・PDFストリーム・音声無劣化コピーの設計境界</span>
+                            <span class="text-en">Qwen-SVG &amp; Remotion×Claude Code: Boundaries of Code-First Media Across SVG, Typst WASM, PDF &amp; Audio</span>
+                        </h3>
+                        <p class="text-jp">画像・動画・MDCT音声まで単一SVGに載せる「Qwen-SVG」(arXiv:2612.15631) と、はてブITで話題の「Remotion×Claude Code」動画生成を、OutlineVectorizer・Markdown TeX Viewer・DarkModePDF・Symple Audio Splitter（21.5秒→0.23秒）と対比し、コード表現とバイナリ資産の境界線を考察します。</p>
+                        <p class="text-en">Comparing Qwen-SVG (arXiv:2612.15631, unifying graphics, motion, text, and MDCT audio in 10k–30k+ SVG tokens) and Remotion×Claude Code against OutlineVectorizer, Typst WASM, DarkModePDF, and Symple Audio Splitter's 0.23 s frame-copy export.</p>
+                        <a href="posts/qwen-svg-remotion-pure-code-media-tools.html" class="btn-primary">
+                            <span class="text-jp">記事を読む</span>
+                            <span class="text-en">Read Article</span>
+                        </a>
+                    </div>
+                </article>
+
                 <!-- Article: ZeroCon Model v4.5 (2026/12/09) -->
                 <article class="card">
                     <div class="card-image-wrapper">

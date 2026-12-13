@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化――SVG・Typst WASM・PDFストリーム・音声無劣化コピーの設計境界 | O-ya tech</title>
+    <meta name="description" content="Hugging Face Daily Papersで話題の「Qwen-SVG」(arXiv:2612.15631) と、はてなブックマークITで注目された「Remotion×Claude Code」動画自動生成を手がかりに、OutlineVectorizer・Markdown TeX Viewer (Typst WASM)・DarkModePDF・Symple Audio Splitterの設計境界を整理します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/qwen-svg-remotion-pure-code-media-tools.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化――設計境界を整理する">
+    <meta property="og:description" content="画像・動画・テキスト・MDCT音声まで1つのSVGコードに載せるQwen-SVG (arXiv:2612.15631) と、動画台本をReactコード化するRemotion×Claude Code。自作ブラウザツールの実測から、コード表現とバイナリ資産の境界線を考えます。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/qwen-svg-remotion-pure-code-media-tools.html">
+    <meta property="og:image" content="https://g0083.github.io/svg-converter.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.02rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .article-content pre {
+            background: #181818;
+            border: 1px solid rgba(80, 200, 120, 0.2);
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        .article-content pre code {
+            background: transparent;
+            color: #d4d4d4;
+            padding: 0;
+            font-size: 0.93rem;
+            line-height: 1.65;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .callout-warning {
+            background: rgba(255, 170, 0, 0.08);
+            border-left-color: #ffaa00;
+        }
+
+        .callout-warning .callout-title {
+            color: #ffaa00;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.94rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/g0083/svg-coverter" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    GitHub
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container article-container">
+        <a href="../index.html?tab=blog" class="nav-back">← 記事一覧に戻る</a>
+
+        <article>
+            <div class="article-header">
+                <span class="article-category">Architecture / Vector &amp; WASM</span>
+                <h1 class="article-title">【考察】「Qwen-SVG」と「Remotion×Claude Code」が示すメディアのコード化――SVG・Typst WASM・PDFストリーム・音声無劣化コピーの設計境界</h1>
+                <div class="article-meta">
+                    <span>投稿日: 2026年12月13日</span>
+                    <span>筆者: O-ya tech (g0083)</span>
+                    <span>関連: OutlineVectorizer / Markdown TeX Viewer / DarkModePDF / Symple Audio Splitter</span>
+                </div>
+            </div>
+
+            <!-- Related Project Banner -->
+            <div class="related-project-banner" style="background: rgba(80, 200, 120, 0.08); border: 1px solid rgba(80, 200, 120, 0.3); border-radius: 8px; padding: 14px 18px; margin-bottom: 2.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <span style="font-size: 0.75rem; color: #50C878; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">Related Projects / 関連プロジェクト</span>
+                    <strong style="font-size: 1.15rem; color: #fff;">OutlineVectorizer &amp; Browser-First Media Tools</strong>
+                    <div style="font-size: 0.88rem; color: #b0b0b0; margin-top: 2px;">画像をSVGベクターへ変換するOutlineVectorizer、Typst WASM組版、PDF命令書換、フレーム無劣化音声分割</div>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <a href="../index.html?project=svg-converter" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">OutlineVectorizer ↗</a>
+                    <a href="../index.html?project=markdown-tex-viewer" class="btn-secondary" style="font-size: 0.85rem; padding: 6px 14px; height: auto;">TeX Viewer ↗</a>
+                </div>
+            </div>
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>2026年12月中旬、AIによるメディア生成の主戦場が「ピクセルや波形をブラックボックスの潜在空間で出す」方向から、<strong>「人間もプログラムも読める構造化コードとして出力する」</strong>方向へ大きく振り切れ始めています。</p>
+
+                    <p>Hugging Face Daily Papersで注目を集めたAlibaba Qwenチームの論文『<strong>Qwen-SVG: Unified Vision-Language-Audio Generation via Pure Code Representation</strong>』（<code>arXiv:2612.15631</code>）は、静止画・アニメーション・テキストだけでなく<strong>音声まで1つの標準SVGファイル内のコードへ統合</strong>しました。同じタイミングで、国内のはてなブックマークITでは『<strong>RemotionとClaude Codeで、アプリの機能説明動画を音声付きでいい感じに自動生成するコツ</strong>』が広く読まれています。</p>
+
+                    <p>以前、<a href="agent-desktop-darkmodepdf-anti-rasterization.html" style="color: #50C878; text-decoration: underline;">脱ラスタライズ設計の記事</a>で「一度ピクセルへ潰してから処理しない」強みを書きましたが、今回の波はさらに一歩先へ進んでいます。一方で、<strong>すべてをテキストコードのトークン列に載せるべきなのか、構造とバイナリ資産をどこで分けるべきか</strong>という境界線もはっきり見えてきました。筆者が作ってきたブラウザ完結メディアツール（<a href="../index.html?project=svg-converter" style="color: #50C878; text-decoration: underline;">OutlineVectorizer</a>・<a href="../index.html?project=markdown-tex-viewer" style="color: #50C878; text-decoration: underline;">Markdown TeX Viewer</a>・<a href="../index.html?project=darkmodepdf" style="color: #50C878; text-decoration: underline;">DarkModePDF</a>・<a href="../index.html?project=symple-audio-splitter" style="color: #50C878; text-decoration: underline;">Symple Audio Splitter</a>）の実測と並べて、その設計境界を整理します。</p>
+
+                    <h2>1. 「Qwen-SVG」が踏み込んだ Pure Code Representation</h2>
+
+                    <p>従来のマルチモーダル生成モデルは、画像を潜在空間のパッチやピクセル格子へ、音声を波形やメルスペクトログラムへ変換するのが定石でした。これに対して <code>Qwen-SVG</code>（<code>arXiv:2612.15631</code>）は、単一の <code>.svg</code> ドキュメントという実行可能コードだけで4つのモダリティを束ねます。</p>
+
+                    <ul>
+                        <li><strong>CodeImage：</strong> <code>&lt;path&gt;</code> や <code>&lt;linearGradient&gt;</code> など標準SVG要素で図形と塗りを記述。</li>
+                        <li><strong>CodeVideo：</strong> <code>&lt;animateTransform&gt;</code> や CSS keyframes で時間軸上の動きを記述。</li>
+                        <li><strong>CodeLanguage：</strong> <code>&lt;text&gt;</code> やベクターパスで多言語テキスト・字幕・書道ストロークを表現。</li>
+                        <li><strong>CodeAudio（C-DCT）：</strong> MP3やAACでも使われる修正離散コサイン変換（MDCT）をベースに、量子化したコサイン係数と帯域エネルギーを <code>&lt;cosine&gt;</code> や <code>&lt;band&gt;</code> タグへ記述し、埋め込みJavaScriptレンダラでブラウザ再生。</li>
+                    </ul>
+
+                    <div class="callout callout-warning">
+                        <div class="callout-title">Pure Code 一本化で見えるトークン長のコスト</div>
+                        <p style="margin: 0;">すべてを単一のXML/SVGストリームに押し込む代償も明確です。複雑なベクターシーンや音声を含む統合デモでは <strong>10,000トークン超</strong>、フルデモでは <strong>30,000トークン規模</strong> に膨らみやすく、自己回帰生成では長尺になるほど生成トークン数が直結します（初期公開では9タスクの定性デモが中心で、モデル重みや定量ベンチマーク表は未公開）。</p>
+                    </div>
+
+                    <p>つまり「コード化すれば何でも軽くなる」わけではありません。幾何情報や時間軸の制御はテキストコードと相性が抜群ですが、密度の高い音響係数や細かいピクセル情報までテキストトークンで順番に書き出すと、トークン長という別の重さにぶつかります。</p>
+
+                    <h2>2. 「Remotion × Claude Code」が採った実務的な分割線</h2>
+
+                    <p>同じ週にはてなブックマークITで話題になった「RemotionとClaude Codeで、アプリの機能説明動画を音声付きでいい感じに自動生成するコツ」は、このトレードオフを実務の側でうまく切り分けています。</p>
+
+                    <p>この手法では、Claude Codeに動画の全ピクセルを生成させるのではなく、Remotionの作法（<code>npx skills add remotion-dev/skills</code>）を渡したうえで、<strong>構成・アニメーション・タイミング同期だけをReactコード</strong>として書かせます。一方で、UIスクリーンショットやTTSで事前生成した音声・BGMは <code>public/</code> に置き、<code>&lt;Sequence&gt;</code> と <code>&lt;Audio src={staticFile(...)} /&gt;</code> で尺を同期させてMP4へレンダリングします。</p>
+
+                    <pre><code>&lt;Sequence from={0} durationInFrames={150}&gt;
+  &lt;Audio src={staticFile("voice-intro.mp3")} /&gt;
+  &lt;TitleScene /&gt;
+&lt;/Sequence&gt;</code></pre>
+
+                    <p>ここでは<strong>「時間・空間・演出の設計図＝コード」「重い波形や写真素材＝既存のバイナリファイル」</strong>という役割分担ができています。Zenn（12月13日）で注目を集めた『Claude Codeに「承認」と返した28件を、あとから読み返した』でも触れられている通り、エージェントが生成するものがコードであれば、人間やプレビュー環境（<code>npx remotion studio</code>）で後から差分を読み返し、30フレームだけずらすような精密修正も効きます。</p>
+
+                    <h2>3. 自作メディアツール4つで見えた「コード／ストリーム」と「バイナリ」の境界</h2>
+
+                    <p>実はこの切り分けは、ローカル完結の個人開発ツールを作っていると必ず突き当たる問題です。手元の4つのPWA／アプリで採った設計を並べると、メディアの性質ごとに境界線がくっきり分かれます。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>アプローチ / ツール</th>
+                                <th>コード・構造側で持つもの</th>
+                                <th>バイナリ・決定論エンジンへ逃がすもの</th>
+                                <th>確認されている効果・コスト</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Qwen-SVG</strong><br>(<code>arXiv:2612.15631</code>)</td>
+                                <td>図形・動き・文字・MDCT音声係数まで単一SVGコードに統合</td>
+                                <td>ブラウザ内の軽量JSレンダラで再生</td>
+                                <td>完全可読・編集可能だが、統合シーンで <strong>1万〜3万トークン超</strong></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Remotion × Claude Code</strong><br>(はてブIT話題ワークフロー)</td>
+                                <td><code>&lt;Sequence&gt;</code>・<code>spring()</code>・字幕タイミングのTSXコード</td>
+                                <td>スクショ画像・TTS音声・BGMファイル（<code>&lt;Audio&gt;</code>参照）</td>
+                                <td>UI修正や尺同期をコード差分で即調整可能</td>
+                            </tr>
+                            <tr>
+                                <td><strong>OutlineVectorizer</strong><br>(自作PWA)</td>
+                                <td>輪郭・エッジを抽出したクリーンなSVG <code>&lt;path&gt;</code></td>
+                                <td>ブラウザ内のローカル画像エッジ抽出処理</td>
+                                <td>解像度非依存のベクター素材化・サーバー送信ゼロ</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Markdown TeX Viewer</strong><br>(自作PWA / Android)</td>
+                                <td>Markdown＋TeX ASTから変換したTypst組版コード</td>
+                                <td>Web Worker上の <strong>Typst WebAssembly</strong> バイナリ生成</td>
+                                <td><code>html2canvas</code> ラスタライズを回避し精密ベクターPDF出力</td>
+                            </tr>
+                            <tr>
+                                <td><strong>DarkModePDF</strong><br>(自作Android / Web PWA)</td>
+                                <td>PDFコンテンツストリームの色命令（<code>rg</code>/<code>g</code>/<code>k</code>）と背景矩形</td>
+                                <td>埋め込み画像XObject（<code>/Subtype /Image</code>）は無変換保護</td>
+                                <td>PNG反転によるファイル10倍膨張・文字検索消滅・写真ネガ化を回避</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Symple Audio Splitter</strong><br>(自作PWA)</td>
+                                <td>コンテナ解析（<code>moov</code> 等）と波形上の分割時刻・無音区間</td>
+                                <td>MP3フレーム／M4A AACサンプルの無劣化コピー書き出し</td>
+                                <td>30分m4aの10分割が <strong>21,544 ms → 0.23 s</strong>（再エンコード <strong>16.9秒</strong> を削減）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>① ピクセルからコードへ引き上げる（OutlineVectorizer / Markdown TeX Viewer）</h3>
+                    <p>ロゴや図解のように「少ない輪郭と曲線」で表現できるものは、ピクセルのまま持つよりコードへ変換する価値が圧倒的に高い領域です。<a href="https://g0083.github.io/svg-coverter/" target="_blank" rel="noopener noreferrer" style="color: #50C878; text-decoration: underline;">OutlineVectorizer</a> はまさにラスター画像の輪郭をブラウザだけでクリーンなSVG <code>&lt;path&gt;</code> へ引き上げるツールですし、<a href="markdown-tex-viewer-typst-wasm.html" style="color: #50C878; text-decoration: underline;">Markdown TeX Viewer</a> はDOMを画像に焼くのをやめてASTからTypst記法を起こし、Typst WASMにベクターPDFを吐かせています。</p>
+
+                    <h3>② 構造だけ書き換えて、写真は触らない（DarkModePDF）</h3>
+                    <p><a href="darkmodepdf-conversion-logic.html" style="color: #50C878; text-decoration: underline;">DarkModePDF</a> が向き合ったのは「1ページの中にベクター文字とラスター写真が混在している」現実です。文字や罫線の色命令（<code>rg</code> / <code>g</code> / <code>k</code>）と背景矩形（<code>q 0 0 0 rg ... re f Q</code>）は構造化ストリームとして書き換える一方、<code>/Subtype /Image</code> のXObjectは一切いじらず通過させます。混在メディアでは、すべてをコード化するのでもすべてを画像化するのでもなく、境界で切り分けるのが一番壊れません。</p>
+
+                    <h3>③ 音声は「デコードして係数を書き直す」と16.9秒遅くなる（Symple Audio Splitter）</h3>
+                    <p><code>Qwen-SVG</code> がMDCT係数（C-DCT）をSVGタグに並べて音声を生成できるのは非常に興味深い一方、既存の音声を編集・分割する実用ツールでは逆の判断が効きます。<a href="symple-audio-splitter-performance.html" style="color: #50C878; text-decoration: underline;">Symple Audio Splitter</a> で30分のm4aを10分割したとき、全編PCMデコード（<strong>4,243 ms</strong>）とAAC再エンコード（<strong>16,863 ms</strong>）を回していた初期実装では合計 <strong>21,544 ms</strong> かかっていました。コンテナのメタデータから位置だけを計算し、AACサンプルやMP3フレームをそのままコピーする経路へ切り替えたことで、書き出しは <strong>0.23秒</strong> に縮んでいます。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">メディアのコード化における実践的な境界線</div>
+                        <p style="margin: 0;"><strong>レイアウト・構造・アニメーション・タイミング・色指定</strong>はコード／命令ストリームとして持つと圧倒的に編集しやすく軽量になる。一方で、<strong>写真・複雑な連続音響・長尺音声のサンプル本体</strong>は、無理にテキストトークンや再エンコードへ通さず、ネイティブフレームやXObject、WASMバイナリ生成器の側へ委ねる方がトークン消費でも計算時間でも桁違いに速い。</p>
+                    </div>
+
+                    <h2>まとめ</h2>
+                    <p><code>Qwen-SVG</code> は「コードという単一の器に視覚・運動・言語・音声まで載せられる」という可能性の極限を示しました。そして同じ週に盛り上がった <code>Remotion × Claude Code</code> や、ローカルのWASM／PWAツール群が示しているのは、実運用では「制御と構造をコードに寄せ、重いメディア本体はネイティブ表現やWASMの決定論エンジンに任せる」というハイブリッドな境界設計が最も強いという事実です。</p>
+
+                    <p>手元のアプリでも、輪郭をSVG化する <strong>OutlineVectorizer</strong>、Typst WASMで組版する <strong>Markdown TeX Viewer</strong>、PDFストリームを書き換える <strong>DarkModePDF</strong>、フレームコピーで0.23秒書き出しを行う <strong>Symple Audio Splitter</strong> は、すべてブラウザ完結・サーバー送信なしで試せます。メディアを「画像・動画ファイル」ではなく「コードと構造」から触る感覚をぜひ体験してみてください。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>Two December 2026 trends highlight the rise of code-first media: Alibaba's <strong>Qwen-SVG</strong> (<code>arXiv:2612.15631</code>), which unifies graphics (<code>&lt;path&gt;</code>), motion (<code>&lt;animateTransform&gt;</code>), text, and MDCT-based <code>CodeAudio</code> inside a single executable <code>.svg</code> file, and the popular Hatena Bookmark workflow combining <strong>Remotion and Claude Code</strong> to generate narrated product demo videos from TSX timeline code.</p>
+
+                    <p>While pure code makes structure, timing, and edits transparent, encoding dense media coefficients directly into an autoregressive token stream expands <code>Qwen-SVG</code> documents to <strong>10,000–30,000+ tokens</strong>. Comparing this with four browser/mobile tools in this portfolio—<strong>OutlineVectorizer</strong> (image-to-SVG <code>&lt;path&gt;</code> extraction), <strong>Markdown TeX Viewer</strong> (AST-to-Typst WASM vector PDF export), <strong>DarkModePDF</strong> (rewriting PDF <code>rg</code>/<code>g</code>/<code>k</code> streams while preserving <code>/Subtype /Image</code> XObjects), and <strong>Symple Audio Splitter</strong> (cutting 30-minute M4A 10-way export from <strong>21,544 ms</strong> to <strong>0.23 s</strong> by removing <strong>16,863 ms</strong> of AAC re-encoding)—reveals a clear boundary: keep structure, layout, and timing as editable code, and delegate dense pixels and audio frames to native binary XObjects, frame-copying, or WASM emitters.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>ブラウザ完結のベクター・メディアツールを試す</h3>
+                    <p>インストール不要・サーバー送信なしで、画像のSVGベクター化やTypst WASMによるベクターPDF出力を体験できます。</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://g0083.github.io/svg-coverter/" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            OutlineVectorizer を開く ↗
+                        </a>
+                        <a href="https://markdown-tex-viewer.pages.dev/" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            Markdown TeX Viewer を開く ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 g0083. All rights reserved.</p>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
