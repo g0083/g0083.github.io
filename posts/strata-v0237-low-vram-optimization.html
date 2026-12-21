@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Strata v0.2.37 高速化ポイント解説――12GB低VRAMでも速いローカルLLMを実現する4つのPR貢献 | O-ya tech</title>
+    <meta name="description" content="ローカルLLM推論エンジン Strata v0.2.37 の高速化ポイントと、正式統合された4つのPR（#9328, #9329, #9331, #9332）による低VRAM・CUDA sm_89 最適化を RTX 4070 12GB の実測データとともに解説します。">
+    <link rel="canonical" href="https://g0083.github.io/posts/strata-v0237-low-vram-optimization.html">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="icon" href="../icon.png">
+
+    <!-- AdSense Code -->
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9543327719024469"
+        crossorigin="anonymous"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Open Graph / Meta for Social Sharing -->
+    <meta property="og:title" content="Strata v0.2.37 高速化ポイント解説――12GB低VRAMでも速いローカルLLMを実現する4つのPR貢献">
+    <meta property="og:description" content="Strata v0.2.37（340 PR統合）の低VRAM向け進化と、正式採用された4つのPR（#9328, #9329, #9331, #9332）によるRTX 4070 12GBでの高速化実測をまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://g0083.github.io/posts/strata-v0237-low-vram-optimization.html">
+    <meta property="og:image" content="https://g0083.github.io/strata-v0237-opt.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:creator" content="@ooyatech">
+
+    <style>
+        .article-container {
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+
+        .article-header {
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            padding-bottom: 1.5rem;
+        }
+
+        .article-category {
+            display: inline-block;
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(80, 200, 120, 0.3);
+        }
+
+        .article-title {
+            font-size: 2.02rem;
+            line-height: 1.35;
+            margin: 0 0 1rem;
+            color: #ffffff;
+        }
+
+        .article-meta {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .article-hero-img {
+            width: 100%;
+            border-radius: 10px;
+            border: 1px solid rgba(80, 200, 120, 0.25);
+            margin: 1.5rem 0 2rem;
+            display: block;
+        }
+
+        .article-content {
+            font-size: 1.05rem;
+            line-height: 1.85;
+            color: #e0e0e0;
+        }
+
+        .article-content h2 {
+            font-size: 1.55rem;
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid rgba(80, 200, 120, 0.2);
+            color: var(--primary-color);
+        }
+
+        .article-content h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 0.8rem;
+            color: #f0f0f0;
+        }
+
+        .article-content p {
+            margin: 1.2rem 0;
+        }
+
+        .article-content ul,
+        .article-content ol {
+            padding-left: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .article-content li {
+            margin-bottom: 0.5rem;
+        }
+
+        .article-content a {
+            color: #50C878;
+            text-decoration: underline;
+        }
+
+        .article-content code {
+            font-family: 'Fira Code', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #50C878;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        .article-content pre {
+            background: #181818;
+            border: 1px solid rgba(80, 200, 120, 0.2);
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        .article-content pre code {
+            background: transparent;
+            color: #d4d4d4;
+            padding: 0;
+            font-size: 0.93rem;
+            line-height: 1.65;
+        }
+
+        .callout {
+            background: rgba(80, 200, 120, 0.08);
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem 1.2rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1.8rem 0;
+        }
+
+        .callout-title {
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.4rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.8rem 0;
+            font-size: 0.94rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 10px 14px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .data-table th {
+            background: rgba(80, 200, 120, 0.15);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .nav-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .nav-back:hover {
+            color: var(--primary-color);
+        }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(80, 200, 120, 0.1), rgba(30, 41, 59, 0.5));
+            border: 1px solid rgba(80, 200, 120, 0.3);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-top: 3.5rem;
+            text-align: center;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            background: var(--primary-color);
+            color: #0f172a;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 1rem;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(80, 200, 120, 0.35);
+        }
+    </style>
+</head>
+
+<body class="lang-jp">
+    <header>
+        <div class="container header-content">
+            <a href="../index.html" class="logo">O-ya tech(g0083)'s Projects</a>
+            <div class="header-actions">
+                <a href="../index.html" class="btn-secondary">Home</a>
+                <a href="https://github.com/Niko1221/Strata/releases/tag/v0.2.37" target="_blank" rel="noopener noreferrer"
+                    class="btn-secondary btn-github">
+                    Strata v0.2.37
+                </a>
+                <a href="https://x.com/ooyatech" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-x">
+                    X(twitter)
+                </a>
+                <button id="lang-toggle" class="btn-secondary">
+                    <span class="text-jp">English</span>
+                    <span class="text-en">日本語</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="article-container">
+        <a href="../index.html" class="nav-back">
+            <span class="text-jp">← プロジェクト・ブログ一覧へ戻る</span>
+            <span class="text-en">← Back to Projects &amp; Blog</span>
+        </a>
+
+        <article>
+            <header class="article-header">
+                <span class="article-category">OSS / Local LLM &amp; CUDA</span>
+                <h1 class="article-title">
+                    <span class="text-jp">Strata v0.2.37 高速化ポイント解説――12GB低VRAMでも速いローカルLLMを実現する4つのPR貢献</span>
+                    <span class="text-en">Strata v0.2.37 Speedup Breakdown: 4 Merged PRs for Fast Local LLM Inference on 12GB Low-VRAM GPUs</span>
+                </h1>
+                <div class="article-meta">
+                    <span>2026-12-22</span>
+                    <span>Author: g0083</span>
+                    <span>Release: Strata v0.2.37 / q4-lite 0.1.89</span>
+                </div>
+            </header>
+
+            <img src="../strata-v0237-opt.png" alt="Strata v0.2.37 Low-VRAM and CUDA sm_89 Optimization Benchmarks on RTX 4070 12GB" class="article-hero-img">
+
+            <div class="article-content">
+                <section class="text-jp">
+                    <p>2026年12月21日に公開されたローカルLLM推論エンジン <a href="https://github.com/Niko1221/Strata/releases/tag/v0.2.37" target="_blank" rel="noopener noreferrer">Strata v0.2.37</a>（App 0.2.37 / Control 0.1.89 / Qwen4-35B-A3B engine 0.1.89）は、178名のコントリビューターによる340件のPRを統合した大型パフォーマンスリリースです。このリリースに、私が提出した4つの高速化・低VRAM最適化PR（<code>#9328</code>, <code>#9329</code>, <code>#9331</code>, <code>#9332</code>）も正式に取り込まれました。</p>
+
+                    <p>この記事では、<strong>「ハイエンドGPUだけでなく、12GBクラス以下の限られたVRAM環境でも実用的な速度で35B級MoEモデルを動かせる」</strong>という観点から、v0.2.37全体の注目ポイントと、今回取り込まれた4つのPRの仕組み・RTX 4070 12GB（<code>sm_89</code>）での実測値をまとめます。</p>
+
+                    <h2>1. Strata v0.2.37 が低VRAM環境に効く理由</h2>
+                    <p>v0.2.37 の最大の特徴は、<strong>環境変数ゼロ（Zero Env Vars）の標準設定のまま</strong>、NVIDIA CUDA / AMD HIP / Intel Arc SYCL / Apple Silicon の全バックエンドで自動最適化が効く点です。特に 8GB〜16GB クラスの GPU にとって大きな前進が揃っています。</p>
+
+                    <ul>
+                        <li><strong>Universal Concurrent CPU-Miss MoE &amp; Auto KV-Spill:</strong> モデル全体が VRAM に収まりきらない場合（<code>pool_frac &lt; 0.99</code>）、VRAM から漏れたエキスパートの計算を CPU の AVX2 / AVX-512 並列ワーカーと PCIe DMA で自動分散します。長文コンテキスト時は冷えた KV ブロックを自動でホスト RAM へ逃がし、ホットな MoE エキスパートを VRAM に守り続けます。</li>
+                        <li><strong>12GB クラス GPU の大幅な底上げ:</strong> 公式ベンチマークでも、Windows 12GB 環境の <strong>RTX 5070 12GB</strong>（<code>Compact-v3</code>）で Prefill が最大 <strong>6.41倍</strong>（<code>223.4 → 1,431.2 tok/s</code>）、Decode が <strong>2.36倍</strong>（<code>47.2 → 111.5 tok/s</code>）。<strong>RTX 3060 12GB</strong> でも Prefill <strong>+31.3%</strong>・Decode <strong>+23.0%</strong>、<strong>AMD RX 6700 XT 12GB</strong> では Prefill <strong>2.09倍</strong>に加え、従来 OOM していた 128K・8並列（C8）が完走するようになっています。</li>
+                        <li><strong>23GB 未満 NVIDIA カードの Vision デフォルト CPU 化:</strong> RTX 3060 / 4060 / 4070 / 5070 などの 23GB 未満カードでは Qwen4 Vision がデフォルトで CPU 実行（VRAM 消費 0 MiB）となり、約 <strong>1.5 GiB の VRAM</strong> を MoE エキスパートキャッシュ側へ還元できるようになりました。</li>
+                        <li><strong>100% ビット一致・ロスレスな投機的デコード:</strong> DFlash 2 投機的デコードは通常デコードとのビット一致（ロスレス）を検証したうえで標準有効化されています。</li>
+                    </ul>
+
+                    <h2>2. v0.2.37 に取り込まれた4つのPRと実測結果</h2>
+                    <p>私が取り組んだ4件のPRは、いずれも <strong>RTX 4070 12GB（Ada Lovelace / <code>sm_89</code>）</strong> の実機プロファイリングから見つけた「12GB VRAM の逼迫」「オンデマンド Vision の起動待ち」「<code>sm_89</code> デコード・FP8 KV の計算ロス」を潰すものです。</p>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>PR</th>
+                                <th>領域</th>
+                                <th>変更の要点</th>
+                                <th>RTX 4070 12GB 実測効果</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><a href="https://github.com/Niko1221/Strata/pull/9328" target="_blank" rel="noopener noreferrer">#9328</a></td>
+                                <td>Engine / VRAM</td>
+                                <td><code>--vram-elastic</code> + <code>--resident-experts</code> の D2H 退避 / H2D 復帰</td>
+                                <td>12GB GPU のエキスパート枠 <strong>4,705 → 6,607 (+40.4%)</strong>、復帰時ディスク読み込み <strong>0</strong></td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/Niko1221/Strata/pull/9329" target="_blank" rel="noopener noreferrer">#9329</a></td>
+                                <td>Vision GPU</td>
+                                <td><code>strata-vision</code> の RAM スタンバイ（<code>--standby</code> / <code>ATTACH</code> / <code>DETACH_RESET</code>）</td>
+                                <td>アイドル VRAM <strong>0 MiB</strong> のまま、オンデマンド画像処理 <strong>1,152 ms → 218 ms (5.28倍)</strong></td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/Niko1221/Strata/pull/9331" target="_blank" rel="noopener noreferrer">#9331</a></td>
+                                <td>CUDA sm_89</td>
+                                <td><code>--kv fp8</code> のネイティブ PTX ハードウェア FP8 変換＋<code>__hmul2</code></td>
+                                <td>18K Prefill <strong>+9.7%</strong>、27K Prefill <strong>+8.7%</strong> / Decode <strong>+7.3%</strong>（0-bit 誤差）</td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/Niko1221/Strata/pull/9332" target="_blank" rel="noopener noreferrer">#9332</a></td>
+                                <td>CUDA sm_89</td>
+                                <td>5–8列インターリーブ MMVQ テーブル &amp; IQ <code>sub16</code>/<code>sub8</code> MoE 経路</td>
+                                <td><code>IQ2_S</code> <strong>215.4 → 222.2</strong>、<code>IQ3_XXS</code> <strong>191.8 → 200.3</strong>、<code>IQ3_S</code> <strong>182.9 → 189.7 tok/s</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>PR #9328: 低RAM常駐モードと Elastic VRAM の両立（ディスク読み込みゼロ復元）</h3>
+                    <p>Strata には、GPU に載りきらないエキスパートだけをホスト RAM に補完保持する低 RAM モード（<code>--resident-experts</code>）と、画像処理時だけエキスパートキャッシュを一時縮小して VRAM を空ける弾性メモリ機能（<code>--vram-elastic</code>）があります。しかし従来はこの2つを併用すると、画像を一度も送らないテキスト会話中であっても <strong>2,048 MiB の VRAM が起動時に固定予約</strong> され、実行時の縮小コマンドも拒否されていました。</p>
+                    <p>RTX 4070 12GB（128K コンテキスト・<code>IQ3_XXS</code>）では、この固定予約だけで約 1,900 個ものエキスパートキャッシュ枠が失われていました（<code>4,705</code> vs <code>6,607</code> スロット）。PR #9328 では、縮小直前に追い出される GPU スロットだけをホスト RAM へ D2H 退避し、復元時に H2D で直接書き戻す仕組みを実装しました。実測では縮小が <strong>263–334 ms</strong>、復元が <strong>140–196 ms（ディスク読み込み 0 回）</strong>で完了し、テキスト会話中は 12GB のキャッシュ枠を 100% 使い切れます。</p>
+
+                    <h3>PR #9329: Vision エンコーダの RAM スタンバイで「待機 VRAM 0 MiB・5.28倍高速化」</h3>
+                    <p>低 VRAM 環境で Vision エンコーダ（<code>strata-vision-own</code>）をオンデマンド起動すると、画像を送るたびにプロセス起動・CUDA/cuBLAS 初期化・GGUF 解析・デクォンタイズが走り、RTX 4070（<code>mmproj-Q8_0.gguf</code>, 1280x800）で合計 <strong>1,152.1 ms</strong> かかっていました。</p>
+                    <p>PR #9329 では <code>--standby</code> モードと <code>ATTACH</code> / <code>DETACH</code> / <code>DETACH_RESET</code> コマンドを追加し、重みだけをホスト RAM 上にステージした状態で待機できるようにしました。<code>DETACH_RESET</code> により CUDA コンテキスト分も含めて VRAM を完全に <strong>0 MiB</strong> へ戻せる一方、次回画像入力時の再アタッチ＋エンコードは <strong>218.0 ms（5.28倍高速化）</strong>、CUDA コンテキスト維持の <code>DETACH</code> なら <strong>136.0 ms（8.47倍高速化）</strong>まで短縮され、出力はバイト完全一致です。</p>
+
+                    <h3>PR #9331: <code>sm_89+</code> ハードウェア FP8 命令による <code>--kv fp8</code> 高速化</h3>
+                    <p>長文コンテキスト時の VRAM 消費を抑える <code>--kv fp8</code> は、従来ソフトウェアのビット演算で1要素ずつ FP8 E4M3 を変換していました。Ada Lovelace（<code>sm_89</code>）以降の GPU が持つネイティブ PTX 命令（<code>__nv_cvt_fp8_to_halfraw</code> / <code>__nv_cvt_fp8x2_to_halfraw2</code> / <code>__nv_cvt_float_to_fp8</code>）と <code>__hmul2</code> を使うよう <code>__CUDA_ARCH__ &gt;= 890</code> ガード付きで最適化した結果、全254値・64,516ペア網羅テストで <strong>0-bit 誤差</strong>を保ったまま、RTX 4070 12GB の 18K NIAH で Prefill <strong>+9.7%</strong>（<code>2,624.2 → 2,878.1 tok/s</code>）、27K NIAH で Prefill <strong>+8.7%</strong>・Decode <strong>+7.3%</strong>（<code>154.4 → 165.7 tok/s</code>）を達成しました。</p>
+
+                    <h3>PR #9332: <code>sm_89</code> 5–8列インターリーブ MMVQ と IQ 量子化 MoE の sub16 / sub8 経路</h3>
+                    <p>12GB VRAM で Qwen4-35B-A3B を高速に回す際、主力になるのが <code>IQ2_S</code> / <code>IQ3_XXS</code> / <code>IQ3_S</code> といった高圧縮 IQ 量子化と、DFlash 2 による 5〜8 トークン一括検証です。PR #9332 では、<code>sm_89</code> 向けの 5–8 列インターリーブ MMVQ テーブル（<code>kIlRows58_89</code>）を追加し、さらに <code>n_embd=2048</code> / <code>n_ff=512</code> の IQ MoE 層で 16-lane gate/up（<code>NV64_SUB16</code>）と 8-lane down（<code>NV16_SUB8</code>）のサブワープ経路を有効化しました。</p>
+                    <p>実装中に <code>iq_multi_parity</code> が「2段目の累積が nvcc に FMA 収縮されることで生じる微小な非ビット一致」を検出したため、<code>__fadd_rn</code> を明示して <strong>完全ビット一致（0 failures）</strong> を保証しています。RTX 4070 12GB の4タスク平均スループットは <code>IQ2_S</code> が <strong>215.43 → 222.15 tok/s</strong>、<code>IQ3_XXS</code> が <strong>191.75 → 200.30 tok/s</strong>、<code>IQ3_S</code> が <strong>182.90 → 189.65 tok/s</strong> まで伸びました。</p>
+
+                    <div class="callout">
+                        <div class="callout-title">進行中のフォローアップPR</div>
+                        <p style="margin: 0;">今回の4件に加えて、サーバー側（<code>terminal/serve/server.py</code>）から上記の即時 VRAM 解放・RAM スタンバイを自動制御する <a href="https://github.com/Niko1221/Strata/pull/9330" target="_blank" rel="noopener noreferrer">#9330</a> と、DFlash 2 の PLE 直接 I/O 先読みを実効ウィンドウ幅へ絞り込む <a href="https://github.com/Niko1221/Strata/pull/9334" target="_blank" rel="noopener noreferrer">#9334</a> も最新 <code>main</code> へ追従済みでレビュー待ちとなっています。</p>
+                    </div>
+
+                    <h2>3. まとめ</h2>
+                    <p>35B クラスの MoE モデルは一見すると 24GB 以上の GPU が前提に見えますが、<strong>「使わない時間の VRAM を 0 MiB に戻す」「FP8 KV や IQ 量子化をハードウェア命令・サブワープ単位で詰める」「溢れた分は CPU/RAM と協調させる」</strong>という地道な積み重ねで、12GB クラスのコンシューマ GPU でも 200 tok/s 前後の快適なローカル推論が現実のものになっています。</p>
+                    <p>Strata v0.2.37 はアプリ内の「Update」または <code>strata update</code> からすぐ試せます。12GB 以下の GPU を使っている方も、ぜひ最新版の速度を体感してみてください。</p>
+                </section>
+
+                <section class="text-en">
+                    <p>Released on December 21, 2026, <a href="https://github.com/Niko1221/Strata/releases/tag/v0.2.37" target="_blank" rel="noopener noreferrer">Strata v0.2.37</a> (App 0.2.37, Control 0.1.89, Qwen4-35B-A3B engine 0.1.89) integrates <strong>340 pull requests from 178 contributors</strong> with zero-env-var out-of-the-box speedups across CUDA, HIP, SYCL, and Metal. Four of my low-VRAM and Ada Lovelace (<code>sm_89</code>) optimization PRs (<code>#9328</code>, <code>#9329</code>, <code>#9331</code>, <code>#9332</code>) shipped in this release.</p>
+
+                    <h2>Why v0.2.37 Matters for 8GB–16GB GPUs</h2>
+                    <p>Beyond flagship GPUs, v0.2.37 heavily targets VRAM-constrained hardware: Universal Concurrent CPU-Miss MoE offloads spilled experts to AVX2/AVX-512 CPU workers in parallel with PCIe DMA, Auto KV-Spill keeps hot MoE experts resident during 128K–512K runs, and discrete NVIDIA GPUs under 23 GB now default Qwen4 Vision to CPU (0 VRAM) to reclaim ~1.5 GiB for expert caching. Out-of-the-box 12GB benchmarks jump up to <strong>6.41x prefill / 2.36x decode</strong> on RTX 5070 12GB, <strong>+31.3% prefill / +23.0% decode</strong> on RTX 3060 12GB, and <strong>2.09x prefill</strong> on RX 6700 XT 12GB.</p>
+
+                    <h2>4 Integrated PRs (Measured on RTX 4070 12GB / sm_89)</h2>
+                    <ul>
+                        <li><strong><a href="https://github.com/Niko1221/Strata/pull/9328" target="_blank" rel="noopener noreferrer">#9328</a> (Elastic VRAM + Resident Experts):</strong> Eliminates the permanent 2,048 MiB upfront lock when combining <code>--vram-elastic</code> and <code>--resident-experts</code>, expanding 12GB GPU expert slots from <strong>4,705 to 6,607 (+40.4%)</strong>. Evicted slots back up D2H to host RAM in 263–334 ms and restore H2D in 140–196 ms with zero disk reads.</li>
+                        <li><strong><a href="https://github.com/Niko1221/Strata/pull/9329" target="_blank" rel="noopener noreferrer">#9329</a> (Vision RAM-Standby Mode):</strong> Adds <code>--standby</code> with <code>ATTACH</code>/<code>DETACH</code>/<code>DETACH_RESET</code> to <code>strata-vision-own</code>, keeping idle VRAM at <strong>0 MiB</strong> while cutting on-demand encode latency from <strong>1,152.1 ms to 218.0 ms (5.28x faster)</strong> with byte-exact output.</li>
+                        <li><strong><a href="https://github.com/Niko1221/Strata/pull/9331" target="_blank" rel="noopener noreferrer">#9331</a> (sm_89 Hardware FP8 KV Conversion):</strong> Replaces software bit-manipulation in <code>--kv fp8</code> with guarded <code>sm_89+</code> PTX instructions and <code>__hmul2</code> (0-bit error across exhaustive E4M3 parity checks), lifting 18K NIAH prefill by <strong>+9.7%</strong> and 27K NIAH prefill/decode by <strong>+8.7% / +7.3%</strong>.</li>
+                        <li><strong><a href="https://github.com/Niko1221/Strata/pull/9332" target="_blank" rel="noopener noreferrer">#9332</a> (sm_89 5–8 Col IL MMVQ &amp; IQ sub16/sub8 MoE):</strong> Adds the 5–8 column interleaved MMVQ table for speculative verify batches and bit-exact 16-lane/8-lane sub-warp paths for <code>IQ2_S</code>, <code>IQ3_XXS</code>, and <code>IQ3_S</code>, raising 4-task average decode throughput on RTX 4070 12GB to <strong>222.15 / 200.30 / 189.65 tok/s</strong>.</li>
+                    </ul>
+                    <p>Two companion follow-up PRs—<a href="https://github.com/Niko1221/Strata/pull/9330" target="_blank" rel="noopener noreferrer">#9330</a> (serve-side standby and immediate VRAM release integration) and <a href="https://github.com/Niko1221/Strata/pull/9334" target="_blank" rel="noopener noreferrer">#9334</a> (pruning DFlash 2 PLE direct-I/O prefetch to active window width)—are updated against latest <code>main</code> and awaiting review.</p>
+                </section>
+
+                <div class="cta-box">
+                    <h3>
+                        <span class="text-jp">Strata v0.2.37 をチェックする</span>
+                        <span class="text-en">Explore Strata v0.2.37</span>
+                    </h3>
+                    <p>
+                        <span class="text-jp">12GB クラスの GPU でも環境変数ゼロで動く最新リリースノートと、統合された PR 一覧を GitHub で確認できます。</span>
+                        <span class="text-en">Check out the full Strata v0.2.37 release notes and merged pull requests on GitHub.</span>
+                    </p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1rem;">
+                        <a href="https://github.com/Niko1221/Strata/releases/tag/v0.2.37" target="_blank" rel="noopener noreferrer" class="cta-btn">
+                            <span class="text-jp">Strata v0.2.37 リリースノート ↗</span>
+                            <span class="text-en">Strata v0.2.37 Release Notes ↗</span>
+                        </a>
+                        <a href="https://github.com/Niko1221/Strata/pulls?q=is%3Apr+author%3Ag0083" target="_blank" rel="noopener noreferrer" class="cta-btn" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                            <span class="text-jp">貢献 PR 一覧を見る ↗</span>
+                            <span class="text-en">View Contributed PRs ↗</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 g0083. All rights reserved.</p>
+    </footer>
+
+    <script src="../script.js"></script>
+</body>
+
+</html>
